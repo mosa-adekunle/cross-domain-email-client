@@ -22,3 +22,5 @@
 .partner-brand{display:flex;align-items:center;gap:10px}
 .partner-brand strong{font-size:20px;line-height:1.15;letter-spacing:-.035em;max-width:230px}
 @media(max-width:670px){.partner-symbol img{width:37px;height:37px}.partner-brand strong{font-size:17px}}
+
+.partner-card:nth-child(8){--partner-color:#75b917}
