@@ -16,3 +16,9 @@
 .partner-card:nth-child(5){--partner-color:#d22691}
 .partner-card:nth-child(6){--partner-color:#e62b35}
 .partner-card:nth-child(7){--partner-color:#e02c8f}
+
+/* Locally bundled authentic product marks; stay visible without remote assets. */
+.partner-symbol img{width:45px;height:45px;max-width:100%;object-fit:contain;display:block}
+.partner-brand{display:flex;align-items:center;gap:10px}
+.partner-brand strong{font-size:20px;line-height:1.15;letter-spacing:-.035em;max-width:230px}
+@media(max-width:670px){.partner-symbol img{width:37px;height:37px}.partner-brand strong{font-size:17px}}
