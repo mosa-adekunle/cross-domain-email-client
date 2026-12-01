@@ -71,7 +71,7 @@ function Login({ onLogin, busy, error }) {
           {error && <div role="alert" className="auth-error">{error}</div>}
           <button type="submit" className="primary-button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>
-        <p className="auth-footer">Sign in securely to Made North Technologies Mail.</p>
+        <p className="auth-footer">Sign in securely to Made North Technologies Mail. <a href="/partner-sites/">Partner Sites</a></p>
       </section>
     </div>
   );

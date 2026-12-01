@@ -1115,3 +1115,6 @@ select:not([multiple]):not([size]) {
 .compose-fields .compose-address-row select {
   padding-inline-end: 40px !important;
 }
+
+/* Partner Sites is linked from the authentication and workspace footers only. */
+.auth-footer a,.sidebar-partners{color:#315bc8;text-decoration:underline;text-underline-offset:3px;font-size:12px}.sidebar-partners{display:block;width:100%;margin-bottom:9px}.sidebar-bottom{flex-wrap:wrap}

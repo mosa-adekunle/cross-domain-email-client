@@ -7,3 +7,12 @@
 .partner-footer{background:var(--ps-footer);color:#fff;padding:39px 0 18px}.partner-footer-main{display:flex;align-items:start;justify-content:space-between;gap:20px;padding-bottom:25px}.partner-footer-brand strong{font-size:19px}.partner-footer-brand p{font-size:13px;color:#d1dae3;max-width:400px;margin:8px 0 0}.partner-footer nav{display:flex;flex-wrap:wrap;gap:14px 24px;max-width:560px;justify-content:flex-end}.partner-footer nav a{font-size:13px;color:#e0e7f1}.partner-footer nav a[aria-current],.partner-footer nav a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}.partner-footer-bottom{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff26;padding-top:18px;font-size:11px;color:#bbc9d6}
 @media(max-width:990px){.partner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.partner-section-heading{align-items:start;flex-direction:column;gap:8px}.partner-hero-art{opacity:.12}}
 @media(max-width:670px){.partner-container{width:calc(100% - 30px)}.partner-header-inner{min-height:75px;flex-wrap:wrap;justify-content:center;padding:12px 0;gap:10px}.partner-brand img{height:39px}.partner-header nav{justify-content:center;gap:10px 18px;font-size:12px}.partner-hero-content{padding:45px 0 53px}.partner-hero h1{font-size:40px}.partner-grid{grid-template-columns:1fr}.partner-link{padding:18px 16px}.partner-symbol{width:52px;height:52px}.partner-symbol svg{width:30px;height:30px}.partner-description{min-height:0}.partner-list{padding:33px 0 43px}.partner-footer-main,.partner-footer-bottom{flex-direction:column;align-items:flex-start;gap:13px}.partner-footer nav{justify-content:flex-start}}
+
+/* The private mail app blocks inline styles; partner card accents live in CSS. */
+.partner-card:nth-child(1){--partner-color:#225dcc}
+.partner-card:nth-child(2){--partner-color:#c52d36}
+.partner-card:nth-child(3){--partner-color:#00a78b}
+.partner-card:nth-child(4){--partner-color:#5554ee}
+.partner-card:nth-child(5){--partner-color:#d22691}
+.partner-card:nth-child(6){--partner-color:#e62b35}
+.partner-card:nth-child(7){--partner-color:#e02c8f}
