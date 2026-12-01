@@ -1094,3 +1094,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .message-open-full { color: #315bc8; text-decoration: none; border: 1px solid #cbd7ed; border-radius: 7px; padding: 7px 12px; }
 .message-open-full:hover { background: #edf2ff; }
+
+/* Native dropdown caret audit: one consistent arrow for setup and compose.
+   Keep custom actions/button menus untouched. */
+select:not([multiple]):not([size]) {
+  box-sizing: border-box;
+  min-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  padding-inline-end: 40px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m3 6 5 5 5-5' stroke='%23405b80' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
+  text-overflow: ellipsis;
+}
+[dir="rtl"] select:not([multiple]):not([size]) {
+  background-position: left 12px center;
+}
+.compose-fields .compose-address-row select {
+  padding-inline-end: 40px !important;
+}
