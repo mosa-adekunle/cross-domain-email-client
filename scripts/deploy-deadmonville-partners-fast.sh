@@ -14,6 +14,11 @@ CID="$("${DC[@]}" ps -q web)"
 SOURCE="frontend/public/partner-sites/index.html"
 TARGET="/usr/share/nginx/html/partner-sites/index.html"
 test -s "$SOURCE"
+# Avoid publishing a link to the new site while Cloudflare still returns 525.
+if ! curl --fail --silent --show-error --location --max-time 20 -o /dev/null https://deadmonville.com/; then
+  echo "Deadmonville HTTPS is not ready; no live site files were changed." >&2
+  exit 2
+fi
 grep -q 'href="https://deadmonville.com/"' "$SOURCE"
 grep -q '"numberOfItems":8' "$SOURCE"
 sudo docker exec -u root "$CID" test -f "$TARGET"
