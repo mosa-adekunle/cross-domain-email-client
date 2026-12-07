@@ -23,7 +23,8 @@ First-party, cookie-less visit journeys for the owner's own sites, shown on
   salt that rotates daily, so a person cannot be followed across days.
 - Only the URL **path** is sent; query strings and fragments are never sent. Id-like path segments become `:id`.
 - Referrer is reduced to its host. Country comes from Cloudflare's `CF-IPCountry` header.
-- Trackers stop when the browser sends Global Privacy Control or Do Not Track.
+- Do Not Track / Global Privacy Control are NOT honoured (owner decision 2026-12-07): every real visit counts.
+  Say so in each site's privacy policy, and review policies before collecting anything beyond visit journeys.
 - Retention: `php artisan analytics:prune` deletes visits older than `ANALYTICS_RETENTION_DAYS` (default 395).
 - Mention this analytics in each site's privacy policy (what is collected, why, how long it is kept).
 

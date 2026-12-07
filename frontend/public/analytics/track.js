@@ -7,8 +7,8 @@
  * Records one "visit" per browser tab: each page path in order with the time
  * it was opened, and the time the visitor left (tab hidden/closed). A random
  * visit id lives in sessionStorage only and expires after 30 idle minutes.
- * Query strings and fragments are never sent. Honours Global Privacy Control
- * and Do Not Track. ReceiptBoss bundles the same logic in visitTracking.ts.
+ * Query strings and fragments are never sent. Counts every real visit,
+ * including browsers that send Do Not Track / GPC (owner decision 2026-12-07). ReceiptBoss bundles the same logic in visitTracking.ts.
  */
 (function () {
   'use strict';
@@ -19,7 +19,7 @@
   var IDLE_MS = 30 * 60 * 1000;
   var HEARTBEAT_MS = 30 * 1000;
   var nav = navigator;
-  if (window.__mnVisitTracker || nav.webdriver || nav.globalPrivacyControl === true || nav.doNotTrack === '1' || window.doNotTrack === '1') return;
+  if (window.__mnVisitTracker || nav.webdriver) return;
   if (/^(localhost|127\.|\[::1\])/.test(location.hostname) || location.protocol !== 'https:') return;
   window.__mnVisitTracker = true;
 
