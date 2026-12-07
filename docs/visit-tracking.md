@@ -31,4 +31,7 @@ First-party, cookie-less visit journeys for the owner's own sites, shown on
 1. Add the domain to `ANALYTICS_DOMAINS` in the mail host `.env` (comma separated) and recreate `api`.
 2. Add to the site: `<script defer src="https://mail.madenorth.dev/analytics/track.js"></script>`
    (or bundle the same logic, as ReceiptBoss does in `apps/web/src/visitTracking.ts`).
+   Preferred for sites on the shared EC2 host: post to a same-origin path and let the site's nginx
+   forward it to `http://email-web:80/api/collect` (ReceiptBoss uses `/rb-visit`, see its
+   `infra/docker/nginx/default.conf`). Browser tracker blocking then has no third-party host to block.
 3. If the site has a Content-Security-Policy, allow `connect-src https://mail.madenorth.dev` (and `script-src` for the hosted script).
