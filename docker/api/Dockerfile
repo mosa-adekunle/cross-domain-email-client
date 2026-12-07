@@ -13,9 +13,12 @@ RUN printf 'upload_max_filesize=6M\npost_max_size=20M\nmax_file_uploads=10\n' > 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 ENV COMPOSER_ALLOW_SUPERUSER=1
 WORKDIR /var/www/html
+# Host checkouts can have private (0600/0700) file modes; COPY keeps them,
+# so normalise below or PHP-FPM (www-data) cannot read public/index.php.
 COPY backend/ ./
 RUN composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader \
  && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+ && chmod -R u+rwX,go+rX,go-w . \
  && chown -R www-data:www-data storage bootstrap/cache
 
 EXPOSE 9000
