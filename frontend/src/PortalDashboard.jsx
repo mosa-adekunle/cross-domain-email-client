@@ -4,6 +4,7 @@ import {
   ALL_DOMAINS, RANGE_DAYS, formatDuration, portalDomainUrl, portalDomains, readPortalDomain,
   sampleAllMetrics, sampleDomainMetrics,
 } from './portalData.js';
+import { portalPageTitle, portalTheme, portalThemeStyle } from './portalThemes.js';
 
 async function api(path) {
   const response = await fetch(`/api${path}`, { cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' } });
@@ -139,7 +140,7 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
   }, [domains]);
 
   useEffect(() => {
-    document.title = `${selected ? `${selected} · ` : ''}Portal - Made North Technologies`;
+    document.title = portalPageTitle(selected);
   }, [selected]);
 
   const choose = useCallback((domain) => {
@@ -150,7 +151,7 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
   const metrics = useMemo(() => (selected ? sampleDomainMetrics(selected) : sampleAllMetrics(domains)), [selected, domains]);
 
   return (
-    <div className="shell portal-shell">
+    <div className="shell portal-shell" style={portalThemeStyle(selected)} data-portal-theme={portalTheme(selected).name}>
       <aside className="sidebar">
         <div className="identity identity-with-logo"><img className="brand-logo" src="/made-north-technologies-logo.svg" alt="Made North Technologies" width="2048" height="682" /></div>
         <nav aria-label="Portal" className="folder-nav">
@@ -189,7 +190,7 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
         <main className="content portal-content">
           <div className="portal-heading">
             <div>
-              <h1>{selected ? <><DomainBadge domain={selected} /> {selected}</> : 'All domains'}</h1>
+              <h1>{selected ? <><span className="portal-hero-badge"><DomainBadge domain={selected} /></span> {selected}</> : 'All domains'}</h1>
               <p>Visitors and events · last {RANGE_DAYS} days</p>
             </div>
             <span className="portal-sample-badge" title="Analytics collection is not connected yet">Sample data</span>
