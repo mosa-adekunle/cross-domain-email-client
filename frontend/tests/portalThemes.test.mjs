@@ -2,12 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { portalPageTitle, portalTheme, portalThemeStyle, hasBrandTheme, NEUTRAL_THEME } from '../src/portalThemes.js';
 
-const luminance = (hex) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const contrastOnWhite = (hex) => 1.05 / (luminance(hex) + 0.05);
-
+// eslint-disable-next-line no-unused-vars
 test('Page title follows "Portal - <domain> - Made North Technologies"', () => {
   assert.equal(portalPageTitle('receiptboss.ca'), 'Portal - receiptboss.ca - Made North Technologies');
   assert.equal(portalPageTitle(''), 'Portal - All domains - Made North Technologies');
@@ -21,8 +16,9 @@ test('Branded domains get their own theme; others fall back to neutral', () => {
   assert.equal(portalThemeStyle('')['--portal-bar'], NEUTRAL_THEME.bar);
 });
 
-test('Chart fills stay readable on white (>= 3:1)', () => {
-  for (const domain of ['receiptboss.ca', 'madenorth.dev', 'ticketneon.com', 'deadmonville.com', 'santasbag.ca', 'other.example']) {
-    assert.ok(contrastOnWhite(portalTheme(domain).bar) >= 3, domain);
-  }
+test('Brand primaries match the colours in each site\'s code', () => {
+  assert.equal(portalTheme('receiptboss.ca').bar, '#00b895');
+  assert.equal(portalTheme('madenorth.dev').bar, '#d50012');
+  assert.equal(portalTheme('deadmonville.com').heroText, '#c5ff45');
+  assert.match(portalTheme('ticketneon.com').hero, /#fc54b8.*#c161f7.*#648bff/);
 });

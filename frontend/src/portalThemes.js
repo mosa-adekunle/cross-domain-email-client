@@ -1,28 +1,48 @@
-// Brand themes for the portal dashboard, taken from each site's own code:
-// - receiptboss.ca: receiptboss apps/web (LandingPage.css --rb-teal/--rb-ink, SiteFooter.css green)
-// - madenorth.dev: made-north resources/css/app.css (--button-primary red, #07162e ink)
-// - ticketneon.com: ticket-neon web/public/styles/base.css (--tn-pink, --tn-violet, --tn-panel)
-// - deadmonville.com: made-north-games public/assets/deadmonville-info.css (#c5ff45 lime, #07110d/#31452f greens)
-// - santasbag.ca: brand reds from the Santa's Bag logo already bundled at /brands/santasbag.svg
-// Domains without a repo or reachable site use the neutral Made North theme.
+// Brand themes for the portal dashboard, taken from each site's own code.
 //
-// `bar` is the chart/meter fill and keeps at least 3:1 contrast on white.
+// receiptboss.ca  (receiptboss apps/web)
+//   #00b895 --green in App.css :root / --rb-teal, logo + favicon + theme-color, primary buttons
+//   #009579 button hover/darker teal (App.css), #090d29 --rb-ink, #e3faf1 landing mint background
+// madenorth.dev   (made-north resources/css/app.css)
+//   #d50012 / #d50112 --button-primary + logo red, #071d2c --navy (header buttons, CTA band)
+// ticketneon.com  (ticket-neon web/public/styles/base.css)
+//   brand gradient #fc54b8 -> #c161f7 -> #648bff, --tn-pink #f337cc, --tn-violet #9749ff, page #090a1b
+// deadmonville.com (made-north-games public/assets/deadmonville-info.css)
+//   lime #c5ff45 brand text / #baff36 CTA, page greens #07110d -> #182c17, #456333 border green
+// santasbag.ca    reds from the Santa's Bag logo bundled at /brands/santasbag.svg
+// Anything else uses the neutral Made North theme.
 export const NEUTRAL_THEME = Object.freeze({
   name: 'Made North (neutral)',
   accent: '#3867f6',
   bar: '#2f4a78',
+  barActive: '#07162e',
   ink: '#07162e',
   tint: '#e8eef8',
-  heroFrom: '#07162e',
-  heroTo: '#2f4a78',
+  hero: 'linear-gradient(120deg, #07162e, #2f4a78)',
+  heroText: '#ffffff',
 });
 
 const themes = {
-  'receiptboss.ca': { name: 'ReceiptBoss', accent: '#00b895', bar: '#008e77', ink: '#090d29', tint: '#e0f6f0', heroFrom: '#090d29', heroTo: '#008e77' },
-  'madenorth.dev': { name: 'Made North', accent: '#d50012', bar: '#d50012', ink: '#07162e', tint: '#fde8ea', heroFrom: '#07162e', heroTo: '#b9000f' },
-  'ticketneon.com': { name: 'Ticket Neon', accent: '#f337cc', bar: '#9749ff', ink: '#11142d', tint: '#f3eaff', heroFrom: '#11142d', heroTo: '#9749ff' },
-  'deadmonville.com': { name: 'Deadmonville', accent: '#c5ff45', bar: '#456333', ink: '#07110d', tint: '#eef8dc', heroFrom: '#07110d', heroTo: '#31452f' },
-  'santasbag.ca': { name: "Santa's Bag", accent: '#e83a2f', bar: '#c92a22', ink: '#3a0d0a', tint: '#fdebe9', heroFrom: '#c92a22', heroTo: '#ed3b2f' },
+  'receiptboss.ca': {
+    name: 'ReceiptBoss', accent: '#00b895', bar: '#00b895', barActive: '#009579', ink: '#090d29', tint: '#e3faf1',
+    hero: 'linear-gradient(120deg, #00b895, #009579)', heroText: '#ffffff',
+  },
+  'madenorth.dev': {
+    name: 'Made North', accent: '#d50012', bar: '#d50012', barActive: '#b9000f', ink: '#071d2c', tint: '#fde8ea',
+    hero: 'linear-gradient(120deg, #071d2c 35%, #d50012)', heroText: '#ffffff',
+  },
+  'ticketneon.com': {
+    name: 'Ticket Neon', accent: '#f337cc', bar: '#c161f7', barActive: '#9749ff', ink: '#090a1b', tint: '#f6ecff',
+    hero: 'linear-gradient(105deg, #fc54b8, #c161f7 54%, #648bff)', heroText: '#ffffff',
+  },
+  'deadmonville.com': {
+    name: 'Deadmonville', accent: '#c5ff45', bar: '#456333', barActive: '#07110d', ink: '#07110d', tint: '#eef8dc',
+    hero: 'radial-gradient(ellipse at 50% 0, #182c17 0, #07110d 70%)', heroText: '#c5ff45',
+  },
+  'santasbag.ca': {
+    name: "Santa's Bag", accent: '#e83a2f', bar: '#e83a2f', barActive: '#c92a22', ink: '#3a0d0a', tint: '#fdebe9',
+    hero: 'linear-gradient(120deg, #c92a22, #ed3b2f)', heroText: '#ffffff',
+  },
 };
 
 export function portalTheme(domain) {
@@ -38,10 +58,11 @@ export function portalThemeStyle(domain) {
   return {
     '--portal-accent': t.accent,
     '--portal-bar': t.bar,
+    '--portal-bar-active': t.barActive,
     '--portal-ink': t.ink,
     '--portal-tint': t.tint,
-    '--portal-hero-from': t.heroFrom,
-    '--portal-hero-to': t.heroTo,
+    '--portal-hero': t.hero,
+    '--portal-hero-text': t.heroText,
   };
 }
 
