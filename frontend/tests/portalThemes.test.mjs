@@ -22,7 +22,7 @@ test('Branded domains get their own theme; others fall back to neutral', () => {
 });
 
 test('Chart fills stay readable on white (>= 3:1)', () => {
-  for (const domain of ['receiptboss.ca', 'madenorth.dev', 'ticketneon.com', 'santasbag.ca', 'other.example']) {
+  for (const domain of ['receiptboss.ca', 'madenorth.dev', 'ticketneon.com', 'deadmonville.com', 'santasbag.ca', 'other.example']) {
     assert.ok(contrastOnWhite(portalTheme(domain).bar) >= 3, domain);
   }
 });

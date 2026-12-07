@@ -3,8 +3,9 @@ const brands = {
   'santasbag.ca': { color: '#E83A2F', tint: '#fdebe9', logo: '/brands/santasbag.svg' },
   'madenorth.dev': { color: '#d50012', tint: '#fde8ea', logo: '/brands/made-north.svg' },
 };
+const initialsByDomain = { 'delishearsentertainment.com': 'DE', 'madekunle.com': 'MA', 'ticketneon.com': 'TN', 'deadmonville.com': 'DV' };
 export function mailboxBrand(domain) {
   const brand = brands[domain];
-  if (!brand) return { initials: domain === 'delishearsentertainment.com' ? 'DE' : domain === 'madekunle.com' ? 'MA' : domain.slice(0, 2).toUpperCase() };
+  if (!brand) return { initials: initialsByDomain[domain] || domain.slice(0, 2).toUpperCase() };
   return { logo: brand.logo, style: { '--mailbox-brand': brand.color, '--mailbox-tint': brand.tint } };
 }

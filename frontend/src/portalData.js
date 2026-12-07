@@ -14,8 +14,11 @@ export const RANGE_DAYS = 14;
 
 const domainPattern = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
+// Sites tracked by the portal that have no mailbox in the mail app.
+export const PORTAL_EXTRA_DOMAINS = Object.freeze(['ticketneon.com', 'deadmonville.com']);
+
 export function portalDomains(domains = [], mailboxes = []) {
-  const names = new Set();
+  const names = new Set(PORTAL_EXTRA_DOMAINS);
   for (const item of domains) if (item?.domain_name) names.add(String(item.domain_name).toLowerCase());
   for (const mailbox of mailboxes) {
     const name = mailbox?.domain_name || String(mailbox?.address || '').split('@')[1];
