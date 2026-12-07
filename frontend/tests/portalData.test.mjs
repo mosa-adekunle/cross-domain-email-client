@@ -35,3 +35,21 @@ test('Durations format as minutes and seconds', () => {
   assert.equal(formatDuration(125), '2m 05s');
   assert.equal(formatDuration(undefined), '0m 00s');
 });
+
+test('Live helpers format spans, countries and API summaries', async () => {
+  const { formatSpan, countryName, liveMetrics, formatClock } = await import('../src/portalData.js');
+  assert.equal(formatSpan(42), '42s');
+  assert.equal(formatSpan(185), '3m 05s');
+  assert.equal(formatSpan(3720), '1h 02m');
+  assert.equal(countryName('CA'), 'Canada');
+  assert.equal(countryName(null), 'Unknown');
+  assert.equal(formatClock('2026-12-07T20:37:12Z', 'UTC').replace(/\s/g, ' '), '8:37:12 p.m.');
+  const live = liveMetrics({ domain: 'receiptboss.ca', countries: [{ label: 'CA', count: 2 }], totals: { visits: 2 } });
+  assert.equal(live.live, true);
+  assert.deepEqual(live.countries, [{ label: 'Canada', count: 2 }]);
+  assert.deepEqual(live.topPages, []);
+});
+
+test('Live-tracked domains are listed even without a mailbox', () => {
+  assert.ok(portalDomains([], [], ['receiptboss.ca']).includes('receiptboss.ca'));
+});

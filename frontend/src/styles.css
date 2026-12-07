@@ -1168,4 +1168,39 @@ select:not([multiple]):not([size]) {
 .portal-table-domain:hover { text-decoration: underline; }
 .sidebar-links { display: flex; gap: 16px; width: 100%; margin-bottom: 9px; }
 .sidebar-links .sidebar-partners { display: inline; width: auto; margin-bottom: 0; }
+/* Live visit journeys (receiptboss.ca first; see backend/config/analytics.php). */
+.portal-live-badge { flex: none; border: 0; cursor: pointer; background: #fff; color: #11734f; border-radius: 99px; padding: 6px 11px; font: inherit; font-size: 11px; font-weight: 700; }
+.portal-live-badge::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #16a36b; vertical-align: 1px; }
+.portal-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.portal-card-head h2 { margin: 0; }
+.portal-card-hint, .portal-muted { color: #7a8696; font-size: 11px; }
+.portal-empty { margin: 0; color: #6b7686; font-size: 12px; }
+.portal-button { border: 1px solid #dce3ed; background: #fff; color: #263344; border-radius: 16px; padding: 6px 13px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.portal-button:hover:not(:disabled) { background: var(--portal-tint); }
+.portal-button:disabled { opacity: .45; cursor: default; }
+.portal-visit-row { cursor: pointer; }
+.portal-visit-row:hover td { background: #f7f9fc; }
+.portal-visit-open { border: 0; background: none; padding: 0; color: #174ea6; font: inherit; font-weight: 650; cursor: pointer; text-align: left; }
+.portal-visit-open:hover { text-decoration: underline; }
+.portal-visit-path { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portal-live-dot { color: #11734f; font-weight: 650; }
+.portal-live-dot::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #16a36b; }
+.portal-pager { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 12px; font-size: 12px; color: #526174; }
+.portal-drawer-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(7, 22, 46, .32); display: flex; justify-content: flex-end; }
+.portal-drawer { width: min(520px, 100%); height: 100%; overflow-y: auto; background: #fff; box-shadow: -12px 0 40px rgba(7, 22, 46, .18); padding: 22px 24px; display: grid; align-content: start; gap: 18px; }
+.portal-drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 3px solid var(--portal-accent); padding-bottom: 14px; }
+.portal-drawer-head h2 { margin: 0 0 4px; font-size: 18px; color: var(--portal-ink); }
+.portal-drawer-head p { margin: 0; color: #6b7686; font-size: 12px; }
+.portal-visit-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 0; }
+.portal-visit-facts dt { color: #7a8696; font-size: 11px; font-weight: 650; margin-bottom: 2px; }
+.portal-visit-facts dd { margin: 0; color: #263344; font-size: 13px; }
+.portal-journey { list-style: none; margin: 0; padding: 0; display: grid; }
+.portal-journey li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; position: relative; padding-bottom: 16px; }
+.portal-journey li:not(:last-child)::before { content: ""; position: absolute; left: 14px; top: 28px; bottom: 0; width: 2px; background: var(--portal-tint); }
+.portal-journey-step { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--portal-bar); color: #fff; font-size: 12px; font-weight: 700; }
+.portal-journey-exit .portal-journey-step { background: #e9eef6; color: #526174; }
+.portal-journey-body { display: grid; gap: 3px; padding-top: 4px; min-width: 0; }
+.portal-journey-body code { font-size: 13px; color: var(--portal-ink); overflow-wrap: anywhere; }
+.portal-journey-title { color: #526174; font-size: 12px; }
+.portal-journey-time { color: #7a8696; font-size: 11px; font-variant-numeric: tabular-nums; }
 @media (max-width: 1100px) { .portal-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .portal-grid-2 { grid-template-columns: 1fr; } }

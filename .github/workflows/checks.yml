@@ -42,6 +42,8 @@ jobs:
         run: php backend/tests/catchall-domains-smoke.php
       - name: Website contact HMAC safety smoke tests
         run: php backend/tests/contact-bridge-smoke.php
+      - name: Visit analytics bot, origin and privacy smoke tests
+        run: php backend/tests/analytics-smoke.php
       - name: ReceiptBoss Cloudflare deployment safety tests
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
       - name: Laravel outgoing route registration
@@ -50,6 +52,8 @@ jobs:
           php backend/artisan route:list --path=api/outbound
           php backend/artisan route:list --path=api/internal/website-contact
           php backend/artisan route:list --path=api/messages/actions
+          php backend/artisan route:list --path=api/collect
+          php backend/artisan route:list --path=api/analytics
       - name: Frontend navigation tests and production build
         run: |
           npm install --prefix frontend --no-audit --no-fund

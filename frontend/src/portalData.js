@@ -3,9 +3,10 @@
 // The domain list comes from the same /api/domains and /api/mailboxes data the
 // mail workspace already uses, ordered like the sidebar MAILBOXES list.
 //
-// IMPORTANT: visitor/event metrics are SAMPLE DATA until the sites (ReceiptBoss,
-// Ticket Neon, Made North, ...) report analytics events to this API. The
-// generator is deterministic per domain so the layout is stable between reloads.
+// Live data: domains listed in the API's ANALYTICS_DOMAINS (receiptboss.ca at
+// first) report real visits through /api/collect, and /api/analytics/* returns
+// them. Every other domain still shows SAMPLE DATA from the deterministic
+// generator below until its site loads the tracker.
 import { domainRank } from './mailboxGroups.js';
 
 export const ALL_DOMAINS = '';
@@ -20,8 +21,8 @@ export const PORTAL_EXTRA_DOMAINS = Object.freeze(['ticketneon.com', 'deadmonvil
 // Mail domains Mosa does not want on the portal (their mailboxes stay in Mail).
 export const PORTAL_HIDDEN_DOMAINS = Object.freeze(['santasbag.ca', 'delishearsentertainment.com', 'madekunle.com']);
 
-export function portalDomains(domains = [], mailboxes = []) {
-  const names = new Set(PORTAL_EXTRA_DOMAINS);
+export function portalDomains(domains = [], mailboxes = [], tracked = []) {
+  const names = new Set([...PORTAL_EXTRA_DOMAINS, ...tracked]);
   for (const item of domains) if (item?.domain_name) names.add(String(item.domain_name).toLowerCase());
   for (const mailbox of mailboxes) {
     const name = mailbox?.domain_name || String(mailbox?.address || '').split('@')[1];
@@ -149,4 +150,47 @@ export function sampleAllMetrics(domains, today = new Date()) {
 export function formatDuration(seconds) {
   const s = Math.max(0, Math.round(Number(seconds) || 0));
   return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
+}
+
+// Pretty country name from an ISO code reported by Cloudflare.
+export function countryName(code) {
+  if (!code || !/^[A-Z]{2}$/.test(code)) return code || 'Unknown';
+  try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code; } catch { return code; }
+}
+
+export function formatDateTime(iso, timeZone) {
+  if (!iso) return '';
+  return new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium', timeStyle: 'medium', ...(timeZone ? { timeZone } : {}) }).format(new Date(iso));
+}
+
+export function formatClock(iso, timeZone) {
+  if (!iso) return '';
+  return new Intl.DateTimeFormat('en-CA', { timeStyle: 'medium', ...(timeZone ? { timeZone } : {}) }).format(new Date(iso));
+}
+
+// Seconds as "45s", "3m 05s" or "1h 02m".
+export function formatSpan(seconds) {
+  const s = Math.max(0, Math.round(Number(seconds) || 0));
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
+  return `${Math.floor(s / 3600)}h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}m`;
+}
+
+// Turns the API summary for a live domain into the dashboard's metrics shape.
+export function liveMetrics(summary) {
+  return {
+    live: true,
+    domain: summary.domain || ALL_DOMAINS,
+    daily: summary.daily || [],
+    totals: summary.totals || { visits: 0, visitors: 0, pageViews: 0, avgSessionSeconds: 0, bounceRate: 0 },
+    topPages: summary.topPages || [],
+    entryPages: summary.entryPages || [],
+    exitPages: summary.exitPages || [],
+    referrers: summary.referrers || [],
+    devices: summary.devices || [],
+    browsers: summary.browsers || [],
+    countries: (summary.countries || []).map((item) => ({ ...item, label: countryName(item.label) })),
+    perDomain: summary.perDomain || [],
+    trackedDomains: summary.tracked_domains || [],
+  };
 }

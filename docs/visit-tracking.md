@@ -1,0 +1,34 @@
+# Visit tracking (portal analytics)
+
+First-party, cookie-less visit journeys for the owner's own sites, shown on
+`/portal/dashboard`. Live now: **receiptboss.ca**. Other portal domains still show sample data.
+
+## How it works
+- **Collect:** sites send small `text/plain` JSON beacons to `POST https://mail.madenorth.dev/api/collect`
+  (`pageview`, `leave`, `ping`). No preflight; always answers 204.
+- **Visit:** one per browser tab. A random id is kept in `sessionStorage` and expires after 30 idle minutes.
+  Each page view is stored in order with its time; `leave` (tab hidden/closed) records when the visitor left.
+  30-second heartbeats while the tab is visible give an approximate exit time if the final beacon is lost.
+- **Read (admin session only):** `GET /api/analytics/summary`, `/api/analytics/visits`, `/api/analytics/visits/{id}`.
+- Tables: `analytics_visits`, `analytics_page_views` (migration `2026_12_07_000001`).
+
+## Filtering and limits
+- Only domains in `ANALYTICS_DOMAINS` (default `receiptboss.ca`) are accepted, and the request `Origin`
+  (or `Referer`) must be that domain or its `www.` host.
+- Bots: crawler/headless/scripted user agents, `navigator.webdriver`, and prefetch/prerender requests are dropped.
+- 120 requests/minute per visitor (keyed on a hash of `CF-Connecting-IP`, since REMOTE_ADDR is the shared gateway).
+
+## Privacy
+- No cookies, no raw IP address, no account ids. `visitor_hash` = SHA-256 of IP + user agent + domain with a
+  salt that rotates daily, so a person cannot be followed across days.
+- Only the URL **path** is sent; query strings and fragments are never sent. Id-like path segments become `:id`.
+- Referrer is reduced to its host. Country comes from Cloudflare's `CF-IPCountry` header.
+- Trackers stop when the browser sends Global Privacy Control or Do Not Track.
+- Retention: `php artisan analytics:prune` deletes visits older than `ANALYTICS_RETENTION_DAYS` (default 395).
+- Mention this analytics in each site's privacy policy (what is collected, why, how long it is kept).
+
+## Adding another site
+1. Add the domain to `ANALYTICS_DOMAINS` in the mail host `.env` (comma separated) and recreate `api`.
+2. Add to the site: `<script defer src="https://mail.madenorth.dev/analytics/track.js"></script>`
+   (or bundle the same logic, as ReceiptBoss does in `apps/web/src/visitTracking.ts`).
+3. If the site has a Content-Security-Policy, allow `connect-src https://mail.madenorth.dev` (and `script-src` for the hosted script).

@@ -1,0 +1,31 @@
+<?php
+require __DIR__.'/../vendor/autoload.php';
+use App\Support\Analytics\VisitClassifier as C;
+
+$assert = static function (bool $ok, string $name): void { if (! $ok) throw new RuntimeException($name); };
+$chrome = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+$iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+$assert(! C::isBot($chrome), 'real Chrome accepted');
+$assert(! C::isBot($iphone), 'real iPhone accepted');
+foreach (['', 'curl/8.4.0', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0 Safari/537.36',
+    'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)'] as $bot) {
+    $assert(C::isBot($bot), 'bot rejected: '.$bot);
+}
+$allowed = ['receiptboss.ca'];
+$assert(C::siteFor('https://receiptboss.ca', $allowed) === 'receiptboss.ca', 'apex origin');
+$assert(C::siteFor('https://www.receiptboss.ca/x', $allowed) === 'receiptboss.ca', 'www origin');
+$assert(C::siteFor('https://evilreceiptboss.ca', $allowed) === null, 'lookalike origin rejected');
+$assert(C::siteFor('https://receiptboss.ca.evil.com', $allowed) === null, 'suffix origin rejected');
+$assert(C::cleanPath('/pricing?email=a@b.com#x') === '/pricing', 'query and fragment dropped');
+$assert(C::cleanPath('/invoices/12345/view') === '/invoices/:id/view', 'numeric id masked');
+$assert(C::cleanPath('/r/0b6f7a52-7c49-4f8e-9a51-1f4f55d1e2aa') === '/r/:id', 'uuid masked');
+$assert(C::cleanPath('/reset/abcDEF1234567890ghijKL') === '/reset/:id', 'token masked');
+$assert(C::cleanPath('') === '/', 'empty path is home');
+$assert(C::referrerHost('https://www.google.com/search?q=x', 'receiptboss.ca') === 'google.com', 'referrer host only');
+$assert(C::referrerHost('https://receiptboss.ca/pricing', 'receiptboss.ca') === null, 'same-site referrer ignored');
+$assert(C::device($iphone, 390) === 'mobile' && C::browser($iphone) === 'Safari' && C::os($iphone) === 'iOS', 'iphone parsed');
+$a = C::visitorHash('k', '2026-12-07', 'receiptboss.ca', '1.2.3.4', $chrome);
+$assert($a !== C::visitorHash('k', '2026-12-08', 'receiptboss.ca', '1.2.3.4', $chrome), 'hash rotates daily');
+$assert(! str_contains($a, '1.2.3.4') && strlen($a) === 64, 'hash hides IP');
+echo "Visit analytics classifier smoke checks passed.\n";

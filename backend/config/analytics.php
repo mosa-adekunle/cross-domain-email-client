@@ -1,0 +1,16 @@
+<?php
+// First-party visit analytics for Mosa's own sites (see docs/visit-tracking.md).
+// Only domains listed here are accepted by POST /api/collect and shown as live
+// data on the portal. Add a domain here (comma-separated env) to start tracking it.
+return [
+    'domains' => array_values(array_filter(array_map(
+        static fn (string $d): string => strtolower(trim($d)),
+        explode(',', (string) env('ANALYTICS_DOMAINS', 'receiptboss.ca')),
+    ))),
+    // A visit ends after this many minutes without any page view or heartbeat.
+    'visit_timeout_minutes' => (int) env('ANALYTICS_VISIT_TIMEOUT_MINUTES', 30),
+    // Visits older than this are deleted by `php artisan analytics:prune`.
+    'retention_days' => (int) env('ANALYTICS_RETENTION_DAYS', 395),
+    // Per-client request budget for the public collection endpoint.
+    'per_minute' => (int) env('ANALYTICS_PER_MINUTE', 120),
+];

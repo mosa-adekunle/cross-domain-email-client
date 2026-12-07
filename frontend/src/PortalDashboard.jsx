@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { mailboxBrand } from './mailboxBrands.js';
 import {
-  ALL_DOMAINS, RANGE_DAYS, formatDuration, portalDomainUrl, portalDomains, readPortalDomain,
-  sampleAllMetrics, sampleDomainMetrics,
+  ALL_DOMAINS, RANGE_DAYS, countryName, formatClock, formatDateTime, formatDuration, formatSpan, liveMetrics,
+  portalDomainUrl, portalDomains, readPortalDomain, sampleDomainMetrics,
 } from './portalData.js';
 import { portalPageTitle, portalTheme, portalThemeStyle } from './portalThemes.js';
 import { MADE_NORTH_LOGO, brandAsset } from './brandAssets.js';
@@ -95,6 +95,7 @@ function RankedList({ title, items, unit }) {
   return (
     <section className="panel portal-card">
       <h2>{title}</h2>
+      {!items.length && <p className="portal-empty">No data yet.</p>}
       <ol className="portal-ranked">
         {items.map((item) => (
           <li key={item.label}>
@@ -108,12 +109,149 @@ function RankedList({ title, items, unit }) {
   );
 }
 
+
+const VISITS_PER_PAGE = 20;
+const browserTimeZone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } })();
+
+function visitWhere(visit) {
+  return [visit.country ? countryName(visit.country) : null, visit.device, visit.browser && visit.os ? `${visit.browser} on ${visit.os}` : visit.browser].filter(Boolean).join(' · ');
+}
+
+function LeftCell({ visit }) {
+  if (visit.active) return <span className="portal-live-dot">On site now</span>;
+  return <span title={visit.leftAtSource === 'estimated' ? 'Estimated from the last activity signal' : 'Reported by the browser'}>{formatDateTime(visit.leftAt)}{visit.leftAtSource === 'estimated' ? ' (approx.)' : ''}</span>;
+}
+
+function VisitsPanel({ domain, showDomain, onOpen, refreshKey }) {
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => { setPage(1); }, [domain]);
+  useEffect(() => {
+    let active = true;
+    setError('');
+    const query = new URLSearchParams({ page: String(page), per_page: String(VISITS_PER_PAGE) });
+    if (domain) query.set('domain', domain);
+    api(`/analytics/visits?${query}`)
+      .then((body) => active && setData(body))
+      .catch(() => active && setError('Unable to load visits.'));
+    return () => { active = false; };
+  }, [domain, page, refreshKey]);
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.perPage)) : 1;
+  return (
+    <section className="panel portal-card">
+      <div className="portal-card-head">
+        <h2>Visits</h2>
+        <span className="portal-card-hint">{data ? `${number.format(data.total)} recorded · newest first · times in ${browserTimeZone}` : 'Loading…'}</span>
+      </div>
+      {error && <div className="form-alert" role="alert">{error}</div>}
+      {data && !data.visits.length && <p className="portal-empty">No visits recorded yet. They appear here as soon as someone opens the site.</p>}
+      {data && data.visits.length > 0 && (
+        <table className="portal-table portal-visits">
+          <thead><tr><th scope="col">Arrived</th>{showDomain && <th scope="col">Domain</th>}<th scope="col">Journey</th><th scope="col">Pages</th><th scope="col">Time on site</th><th scope="col">Left</th><th scope="col">From</th></tr></thead>
+          <tbody>
+            {data.visits.map((visit) => (
+              <tr key={visit.id} className="portal-visit-row" onClick={() => onOpen(visit.id)}>
+                <td><button type="button" className="portal-visit-open" onClick={(event) => { event.stopPropagation(); onOpen(visit.id); }}>{formatDateTime(visit.startedAt)}</button></td>
+                {showDomain && <td>{visit.domain}</td>}
+                <td className="portal-visit-path" title={`${visit.entryPath} → ${visit.exitPath}`}><code>{visit.entryPath}</code>{visit.pageCount > 1 && <> … <code>{visit.exitPath}</code></>}</td>
+                <td>{number.format(visit.pageCount)}</td>
+                <td>{formatSpan(visit.durationSeconds)}</td>
+                <td><LeftCell visit={visit} /></td>
+                <td title={visitWhere(visit)}>{visit.referrer}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {data && pages > 1 && (
+        <div className="portal-pager">
+          <button type="button" className="portal-button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Newer</button>
+          <span>Page {page} of {pages}</span>
+          <button type="button" className="portal-button" disabled={page >= pages} onClick={() => setPage((value) => value + 1)}>Older</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function VisitJourney({ visitId, onClose }) {
+  const [visit, setVisit] = useState(null);
+  const [error, setError] = useState('');
+  const closeRef = useRef(null);
+  useEffect(() => {
+    let active = true;
+    setVisit(null);
+    setError('');
+    api(`/analytics/visits/${encodeURIComponent(visitId)}`)
+      .then((body) => active && setVisit(body.visit))
+      .catch(() => active && setError('Unable to load this visit.'));
+    return () => { active = false; };
+  }, [visitId]);
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (event) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="portal-drawer-backdrop" onClick={onClose}>
+      <aside className="portal-drawer" role="dialog" aria-modal="true" aria-labelledby="portal-journey-title" onClick={(event) => event.stopPropagation()}>
+        <header className="portal-drawer-head">
+          <div>
+            <h2 id="portal-journey-title">Visit journey</h2>
+            {visit && <p>{visit.domain} · {formatDateTime(visit.startedAt)}</p>}
+          </div>
+          <button ref={closeRef} type="button" className="portal-button" onClick={onClose} aria-label="Close visit journey">Close</button>
+        </header>
+        {error && <div className="form-alert" role="alert">{error}</div>}
+        {!visit && !error && <p className="portal-empty">Loading…</p>}
+        {visit && (
+          <>
+            <dl className="portal-visit-facts">
+              <div><dt>Arrived</dt><dd>{formatDateTime(visit.startedAt)}</dd></div>
+              <div><dt>Left</dt><dd><LeftCell visit={visit} /></dd></div>
+              <div><dt>Time on site</dt><dd>{formatSpan(visit.durationSeconds)}</dd></div>
+              <div><dt>Pages viewed</dt><dd>{visit.pageCount}</dd></div>
+              <div><dt>Came from</dt><dd>{visit.referrer}{visit.utm?.source ? ` (utm: ${[visit.utm.source, visit.utm.medium, visit.utm.campaign].filter(Boolean).join(' / ')})` : ''}</dd></div>
+              <div><dt>Visitor</dt><dd>{visitWhere(visit) || 'Unknown'}</dd></div>
+            </dl>
+            <ol className="portal-journey">
+              {visit.pages.map((page) => (
+                <li key={page.sequence}>
+                  <span className="portal-journey-step" aria-hidden="true">{page.sequence}</span>
+                  <div className="portal-journey-body">
+                    <code>{page.path}</code>
+                    {page.title && <span className="portal-journey-title">{page.title}</span>}
+                    <span className="portal-journey-time">{formatClock(page.viewedAt)}{page.seconds !== null ? ` · ${formatSpan(page.seconds)} on page` : ''}</span>
+                  </div>
+                </li>
+              ))}
+              <li className="portal-journey-exit">
+                <span className="portal-journey-step" aria-hidden="true">{visit.active ? '•' : '⏏'}</span>
+                <div className="portal-journey-body">
+                  {visit.active
+                    ? <strong>Still on the site</strong>
+                    : <><strong>Left the site</strong><span className="portal-journey-time">{formatDateTime(visit.leftAt)}{visit.leftAtSource === 'estimated' ? ' (approx., last activity)' : ''}</span></>}
+                </div>
+              </li>
+            </ol>
+          </>
+        )}
+      </aside>
+    </div>
+  );
+}
+
 export default function PortalDashboard({ user, onLogout, signingOut, onExpired }) {
   const [domains, setDomains] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [apiReady, setApiReady] = useState(false);
   const [selected, setSelected] = useState(ALL_DOMAINS);
+  const [summary, setSummary] = useState(null);
+  const [openVisit, setOpenVisit] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -121,9 +259,13 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
     Promise.all([api('/domains'), api('/mailboxes')])
       .then(([domainResult, mailboxResult]) => {
         if (!active) return;
-        const list = portalDomains(domainResult.domains, mailboxResult.mailboxes);
-        setDomains(list);
-        setSelected(readPortalDomain(window.location.search, list));
+        // Sites sending live visits are always listed, even without a mailbox.
+        return api('/analytics/summary?days=1').catch(() => ({})).then((live) => {
+          if (!active) return;
+          const list = portalDomains(domainResult.domains, mailboxResult.mailboxes, live.tracked_domains || []);
+          setDomains(list);
+          setSelected(readPortalDomain(window.location.search, list));
+        });
       })
       .catch((err) => {
         if (!active) return;
@@ -149,7 +291,30 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
     window.history.pushState(null, '', portalDomainUrl(window.location.href, domain));
   }, []);
 
-  const metrics = useMemo(() => (selected ? sampleDomainMetrics(selected) : sampleAllMetrics(domains)), [selected, domains]);
+  useEffect(() => {
+    let active = true;
+    setSummary(null);
+    const query = new URLSearchParams({ days: String(RANGE_DAYS), tz: browserTimeZone });
+    if (selected) query.set('domain', selected);
+    api(`/analytics/summary?${query}`)
+      .then((body) => active && setSummary(body))
+      .catch((err) => {
+        if (!active) return;
+        if (err.status === 401) onExpired();
+        setSummary({ tracked: false, failed: true });
+      });
+    return () => { active = false; };
+  }, [selected, refreshKey, onExpired]);
+
+  const closeVisit = useCallback(() => setOpenVisit(null), []);
+  const trackedDomains = summary?.tracked_domains || [];
+  // Live when the API reports this domain (or, for All domains, any domain) as tracked.
+  const live = Boolean(summary?.tracked && (selected || trackedDomains.length));
+  const metrics = useMemo(() => {
+    if (live) return liveMetrics(summary);
+    if (selected) return sampleDomainMetrics(selected);
+    return null;
+  }, [live, summary, selected]);
 
   return (
     <div className="shell portal-shell" style={portalThemeStyle(selected)} data-portal-theme={portalTheme(selected).name}>
@@ -192,70 +357,112 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
           <div className="portal-heading">
             <div>
               <h1>{selected ? <><span className="portal-hero-badge"><DomainBadge domain={selected} /></span> {selected}</> : 'All domains'}</h1>
-              <p>Visitors and events · last {RANGE_DAYS} days</p>
+              <p>{live ? 'Visits and page journeys' : 'Visitors and events'} · last {RANGE_DAYS} days</p>
             </div>
-            <span className="portal-sample-badge" title="Analytics collection is not connected yet">Sample data</span>
+            {summary && (live
+              ? <button type="button" className="portal-live-badge" title="Real visits recorded by the tracker. Click to refresh." onClick={() => setRefreshKey((key) => key + 1)}>Live data · Refresh</button>
+              : <span className="portal-sample-badge" title="Analytics collection is not connected yet">Sample data</span>)}
           </div>
-          <p className="portal-notice" role="note"><strong>Sample data.</strong> These numbers are placeholders generated for layout only. Real visitor and event figures will appear once each site sends analytics to the portal.</p>
+          {summary && !live && (
+            <p className="portal-notice" role="note">
+              <strong>Sample data.</strong> {summary.failed
+                ? 'Live analytics could not be loaded, so these numbers are placeholders.'
+                : `These numbers are placeholders for layout only. ${selected || 'This domain'} is not sending visits yet${trackedDomains.length ? ` (live now: ${trackedDomains.join(', ')})` : ''}.`}
+            </p>
+          )}
           {loadError && <div className="form-alert" role="alert">{loadError}</div>}
+          {!summary && <p className="portal-empty">Loading analytics…</p>}
 
-          <div className="portal-stats">
-            <StatTile label="Visitors" value={number.format(metrics.totals.visitors)} hint={`Unique, last ${RANGE_DAYS} days`} />
-            <StatTile label="Page views" value={number.format(metrics.totals.pageViews)} hint="All pages" />
-            <StatTile label="Events" value={number.format(metrics.totals.events)} hint="Tracked interactions" />
-            <StatTile label="Avg. session" value={formatDuration(metrics.totals.avgSessionSeconds)} hint="Time on site" />
-          </div>
+          {metrics && (
+            <div className="portal-stats">
+              {live ? <>
+                <StatTile label="Visitors" value={number.format(metrics.totals.visitors)} hint="Unique, counted per day" />
+                <StatTile label="Visits" value={number.format(metrics.totals.visits)} hint={`${Math.round((metrics.totals.bounceRate || 0) * 100)}% viewed one page`} />
+                <StatTile label="Page views" value={number.format(metrics.totals.pageViews)} hint="All pages" />
+                <StatTile label="Avg. visit" value={formatDuration(metrics.totals.avgSessionSeconds)} hint="Time on site" />
+              </> : <>
+                <StatTile label="Visitors" value={number.format(metrics.totals.visitors)} hint={`Unique, last ${RANGE_DAYS} days`} />
+                <StatTile label="Page views" value={number.format(metrics.totals.pageViews)} hint="All pages" />
+                <StatTile label="Events" value={number.format(metrics.totals.events)} hint="Tracked interactions" />
+                <StatTile label="Avg. session" value={formatDuration(metrics.totals.avgSessionSeconds)} hint="Time on site" />
+              </>}
+            </div>
+          )}
 
-          <section className="panel portal-card">
-            <h2>Daily visitors</h2>
-            <VisitorsChart daily={metrics.daily} />
-          </section>
+          {metrics && (
+            <section className="panel portal-card">
+              <h2>Daily visitors</h2>
+              <VisitorsChart daily={metrics.daily} />
+            </section>
+          )}
 
-          {!selected && metrics.perDomain?.length > 0 && (
+          {!selected && summary && (
             <section className="panel portal-card">
               <h2>By domain</h2>
               <table className="portal-table">
-                <thead><tr><th scope="col">Domain</th><th scope="col">Visitors</th><th scope="col">Page views</th><th scope="col">Events</th><th scope="col">Avg. session</th></tr></thead>
+                <thead><tr><th scope="col">Domain</th><th scope="col">Visitors</th><th scope="col">Visits</th><th scope="col">Page views</th><th scope="col">Avg. visit</th></tr></thead>
                 <tbody>
-                  {metrics.perDomain.map((item) => (
-                    <tr key={item.domain}>
-                      <th scope="row"><button type="button" className="portal-table-domain" onClick={() => choose(item.domain)}><DomainBadge domain={item.domain} />{item.domain}</button></th>
-                      <td>{number.format(item.totals.visitors)}</td>
-                      <td>{number.format(item.totals.pageViews)}</td>
-                      <td>{number.format(item.totals.events)}</td>
-                      <td>{formatDuration(item.totals.avgSessionSeconds)}</td>
-                    </tr>
-                  ))}
+                  {domains.map((domain) => {
+                    const row = metrics?.perDomain?.find((item) => item.domain === domain);
+                    const tracked = trackedDomains.includes(domain);
+                    return (
+                      <tr key={domain}>
+                        <th scope="row"><button type="button" className="portal-table-domain" onClick={() => choose(domain)}><DomainBadge domain={domain} />{domain}</button></th>
+                        {tracked ? <>
+                          <td>{number.format(row?.visitors || 0)}</td>
+                          <td>{number.format(row?.visits || 0)}</td>
+                          <td>{number.format(row?.pageViews || 0)}</td>
+                          <td>{formatDuration(row?.avgSessionSeconds || 0)}</td>
+                        </> : <td colSpan="4" className="portal-muted">Not connected yet</td>}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </section>
           )}
 
-          <div className="portal-grid-2">
-            <RankedList title="Top pages" items={metrics.topPages} unit="page views" />
-            <RankedList title="Top events" items={metrics.topEvents} unit="events" />
-            <RankedList title="Referrers" items={metrics.referrers} unit="visitors" />
-            <RankedList title="Countries" items={metrics.countries} unit="visitors" />
-          </div>
+          {live && <VisitsPanel domain={selected} showDomain={!selected} onOpen={setOpenVisit} refreshKey={refreshKey} />}
 
-          <section className="panel portal-card">
-            <h2>Recent events</h2>
-            <table className="portal-table">
-              <thead><tr><th scope="col">Event</th>{!selected && <th scope="col">Domain</th>}<th scope="col">Page</th><th scope="col">Country</th><th scope="col">When</th></tr></thead>
-              <tbody>
-                {metrics.recent.map((item) => (
-                  <tr key={item.id}>
-                    <td><code>{item.event}</code></td>
-                    {!selected && <td>{item.domain}</td>}
-                    <td>{item.path}</td>
-                    <td>{item.country}</td>
-                    <td>{item.minutesAgo < 60 ? `${item.minutesAgo} min ago` : `${Math.floor(item.minutesAgo / 60)} h ago`}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
+          {metrics && live && (
+            <div className="portal-grid-2">
+              <RankedList title="Top pages" items={metrics.topPages} unit="page views" />
+              <RankedList title="Entry pages" items={metrics.entryPages} unit="visits" />
+              <RankedList title="Exit pages" items={metrics.exitPages} unit="visits" />
+              <RankedList title="Referrers" items={metrics.referrers} unit="visits" />
+              <RankedList title="Devices" items={metrics.devices} unit="visits" />
+              <RankedList title="Countries" items={metrics.countries} unit="visits" />
+            </div>
+          )}
+
+          {metrics && !live && (
+            <>
+              <div className="portal-grid-2">
+                <RankedList title="Top pages" items={metrics.topPages} unit="page views" />
+                <RankedList title="Top events" items={metrics.topEvents} unit="events" />
+                <RankedList title="Referrers" items={metrics.referrers} unit="visitors" />
+                <RankedList title="Countries" items={metrics.countries} unit="visitors" />
+              </div>
+              <section className="panel portal-card">
+                <h2>Recent events</h2>
+                <table className="portal-table">
+                  <thead><tr><th scope="col">Event</th><th scope="col">Page</th><th scope="col">Country</th><th scope="col">When</th></tr></thead>
+                  <tbody>
+                    {metrics.recent.map((item) => (
+                      <tr key={item.id}>
+                        <td><code>{item.event}</code></td>
+                        <td>{item.path}</td>
+                        <td>{item.country}</td>
+                        <td>{item.minutesAgo < 60 ? `${item.minutesAgo} min ago` : `${Math.floor(item.minutesAgo / 60)} h ago`}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            </>
+          )}
         </main>
+        {openVisit && <VisitJourney visitId={openVisit} onClose={closeVisit} />}
       </div>
     </div>
   );

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AnalyticsCollectController;
+use App\Http\Controllers\AnalyticsReportController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MailSetupController;
 use App\Http\Controllers\MessageListController;
@@ -28,6 +30,11 @@ Route::get('/status', function (): JsonResponse {
 Route::post('/internal/website-contact', [WebsiteContactController::class, 'store'])
     ->middleware('throttle:30,1');
 
+// Public, cookie-less visit beacon for the owner's own sites (config/analytics.php).
+// Origin-checked and rate limited per visitor inside the controller, because
+// REMOTE_ADDR is the shared gateway here. Always answers 204.
+Route::post('/collect', [AnalyticsCollectController::class, 'store']);
+
 // All mailbox data is restricted to the authenticated administrator session.
 // The web middleware group applies cookies, database sessions and CSRF checks.
 Route::middleware('web')->group(function (): void {
@@ -46,6 +53,9 @@ Route::middleware('web')->group(function (): void {
         Route::delete('/mail-protection/aliases/{id}', [MailProtectionController::class, 'removeAlias'])->whereNumber('id');
         Route::post('/mail-protection/rules', [MailProtectionController::class, 'addRule'])->middleware('throttle:30,1');
         Route::delete('/mail-protection/rules/{id}', [MailProtectionController::class, 'removeRule'])->whereNumber('id');
+        Route::get('/analytics/summary', [AnalyticsReportController::class, 'summary']);
+        Route::get('/analytics/visits', [AnalyticsReportController::class, 'visits']);
+        Route::get('/analytics/visits/{publicId}', [AnalyticsReportController::class, 'show'])->whereUuid('publicId');
         Route::get('/outbound/status', [OutboundMailController::class, 'status']);
         Route::post('/drafts', [OutboundMailController::class, 'createDraft'])->middleware('throttle:60,1');
         Route::patch('/drafts/{id}', [OutboundMailController::class, 'updateDraft'])->whereNumber('id')->middleware('throttle:60,1');
