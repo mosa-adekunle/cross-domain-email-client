@@ -1,5 +1,0 @@
-User-agent: *
-Disallow: /
-Allow: /partner-sites/
-Allow: /sitemap.xml
-Sitemap: https://mail.madenorth.dev/sitemap.xml
