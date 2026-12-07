@@ -1,5 +1,5 @@
 const domainOrder = ['receiptboss.ca', 'santasbag.ca', 'madenorth.dev', 'delishearsentertainment.com', 'madekunle.com'];
-const domainRank = (domain) => { const index = domainOrder.indexOf(domain); return index < 0 ? domainOrder.length : index; };
+export const domainRank = (domain) => { const index = domainOrder.indexOf(domain); return index < 0 ? domainOrder.length : index; };
 
 export function groupMailboxes(mailboxes) {
   const groups = new Map();

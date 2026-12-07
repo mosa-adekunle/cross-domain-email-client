@@ -562,7 +562,7 @@ export default function Workspace({ user, csrf, onLogout, signingOut, onExpired 
           ))}
           {!loadingSetup && !mailboxes.length && <span className="sidebar-hint">Add mailboxes in Settings</span>}
         </nav>
-        <div className="sidebar-bottom"><a className="sidebar-partners" href="/partner-sites/">Partner Sites</a><span className="account-avatar">{(user.name || 'A').charAt(0).toUpperCase()}</span><span className="account-name" title={user.name}>Signed in as <strong>{user.name}</strong></span></div>
+        <div className="sidebar-bottom"><div className="sidebar-links"><a className="sidebar-partners" href="/partner-sites/">Partner Sites</a><a className="sidebar-partners" href="/portal/dashboard">Portal</a></div><span className="account-avatar">{(user.name || 'A').charAt(0).toUpperCase()}</span><span className="account-name" title={user.name}>Signed in as <strong>{user.name}</strong></span></div>
       </aside>
       <div className="main">
         <header className="topbar">

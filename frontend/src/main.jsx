@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import Workspace from './Workspace.jsx';
+import PortalDashboard from './PortalDashboard.jsx';
+import { PORTAL_PATH } from './portalData.js';
 
 
 async function apiRequest(path, options = {}) {
@@ -143,6 +145,8 @@ function App() {
 
   if (user === undefined) return <div className="auth-layout"><div className="auth-card"><p role="status">Checking administrator session…</p></div></div>;
   if (!user) return <Login onLogin={login} busy={busy} error={error} />;
+  const isPortal = window.location.pathname.replace(/\/+$/, '') === PORTAL_PATH;
+  if (isPortal) return <><PortalDashboard user={user} onLogout={logout} signingOut={busy} onExpired={expireSession} />{error && <div className="floating-error" role="alert">{error}</div>}</>;
   return <><Workspace user={user} csrf={csrf} onLogout={logout} signingOut={busy} onExpired={expireSession} />{error && <div className="floating-error" role="alert">{error}</div>}</>;
 }
 
