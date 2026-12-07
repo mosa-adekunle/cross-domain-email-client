@@ -5,6 +5,7 @@ import {
   sampleAllMetrics, sampleDomainMetrics,
 } from './portalData.js';
 import { portalPageTitle, portalTheme, portalThemeStyle } from './portalThemes.js';
+import { MADE_NORTH_LOGO, brandAsset } from './brandAssets.js';
 
 async function api(path) {
   const response = await fetch(`/api${path}`, { cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' } });
@@ -23,7 +24,7 @@ const shortDate = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numer
 function DomainBadge({ domain }) {
   const brand = mailboxBrand(domain);
   return brand.logo
-    ? <img className="mailbox-domain-logo" src={brand.logo} alt="" width="22" height="22" />
+    ? <img className="mailbox-domain-logo" src={brandAsset(brand.logo)} alt="" width="22" height="22" />
     : <span className="mailbox-domain-initials" aria-hidden="true">{brand.initials}</span>;
 }
 
@@ -153,7 +154,7 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
   return (
     <div className="shell portal-shell" style={portalThemeStyle(selected)} data-portal-theme={portalTheme(selected).name}>
       <aside className="sidebar">
-        <div className="identity identity-with-logo"><img className="brand-logo" src="/made-north-technologies-logo.svg" alt="Made North Technologies" width="2048" height="682" /></div>
+        <div className="identity identity-with-logo"><img className="brand-logo" src={MADE_NORTH_LOGO} alt="Made North Technologies" width="2048" height="682" /></div>
         <nav aria-label="Portal" className="folder-nav">
           <a className="nav-link selected" aria-current="page" href="/portal/dashboard">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>

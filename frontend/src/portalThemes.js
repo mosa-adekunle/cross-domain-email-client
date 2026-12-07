@@ -9,7 +9,7 @@
 //   brand gradient #fc54b8 -> #c161f7 -> #648bff, --tn-pink #f337cc, --tn-violet #9749ff, page #090a1b
 // deadmonville.com (made-north-games public/assets/deadmonville-info.css)
 //   lime #c5ff45 brand text / #baff36 CTA, page greens #07110d -> #182c17, #456333 border green
-// santasbag.ca    reds from the Santa's Bag logo bundled at /brands/santasbag.svg
+// santasbag.ca    reds from the Santa's Bag logo bundled at src/assets/brands/santasbag.svg
 // Anything else uses the neutral Made North theme.
 export const NEUTRAL_THEME = Object.freeze({
   name: 'Made North (neutral)',

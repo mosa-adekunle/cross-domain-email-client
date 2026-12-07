@@ -4,6 +4,7 @@ import './styles.css';
 import Workspace from './Workspace.jsx';
 import PortalDashboard from './PortalDashboard.jsx';
 import { PORTAL_PATH } from './portalData.js';
+import { MADE_NORTH_LOGO } from './brandAssets.js';
 
 
 async function apiRequest(path, options = {}) {
@@ -37,7 +38,7 @@ function Login({ onLogin, busy, error }) {
     <div className="auth-layout">
       <section className="auth-card" aria-label="Administrator sign in">
         <div className="identity auth-brand auth-logo">
-          <img className="brand-logo" src="/made-north-technologies-logo.svg" alt="Made North Technologies" width="2048" height="682" />
+          <img className="brand-logo" src={MADE_NORTH_LOGO} alt="Made North Technologies" width="2048" height="682" />
         </div>
         <p className="eyebrow">PRIVATE WORKSPACE</p>
         <h1>Administrator sign in</h1>

@@ -7,6 +7,7 @@ import { messageNavigationHighlight } from './messageHighlight.js';
 import { groupMailboxes } from './mailboxGroups.js';
 import { mailboxBrand } from './mailboxBrands.js';
 import { mailPageTitle, shouldPulseMailTitle } from './mailTitle.js';
+import { MADE_NORTH_LOGO, brandAsset } from './brandAssets.js';
 
 const folders = [
   { label: 'Unified inbox', title: 'Inbox', folder: 'inbox', icon: 'inbox' },
@@ -544,7 +545,7 @@ export default function Workspace({ user, csrf, onLogout, signingOut, onExpired 
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="identity identity-with-logo"><img className="brand-logo" src="/made-north-technologies-logo.svg" alt="Made North Technologies" width="2048" height="682" /></div>
+        <div className="identity identity-with-logo"><img className="brand-logo" src={MADE_NORTH_LOGO} alt="Made North Technologies" width="2048" height="682" /></div>
         <button type="button" className="sidebar-compose" onClick={() => startCompose()} disabled={!mailboxes.length}><MailIcon name="compose" size={21} /><span>Compose</span></button>
         <nav aria-label="Mail folders" className="folder-nav">
           {folders.map((item) => <button key={item.label} type="button" className={`nav-link ${messageHighlight.folderLabel === item.label ? 'selected' : ''}`} aria-current={messageHighlight.folderLabel === item.label ? 'page' : undefined} onClick={() => selectFolder(item.label)}><MailIcon name={item.icon} size={19}/><span>{item.title}</span>{item.folder === 'inbox' && unreadCount > 0 && <span className="nav-unread-count" aria-label={`${unreadCount} new messages`}>({unreadCount} new)</span>}</button>)}
@@ -554,7 +555,7 @@ export default function Workspace({ user, csrf, onLogout, signingOut, onExpired 
           <button type="button" className={`mailbox-link ${messageHighlight.mailboxId === '' ? 'selected' : ''}`} aria-current={messageHighlight.mailboxId === '' ? 'page' : undefined} onClick={() => navigateToView(isSettings ? 'Unified inbox' : activeFolder, '')}>All mailboxes</button>
           {groupMailboxes(mailboxes).map(({ domain, mailboxes: domainMailboxes }) => (
             <details className="mailbox-domain-group" style={mailboxBrand(domain).style} key={`${domain}:${messageHighlight.mailboxId}`} open={domainMailboxes.some((mailbox) => String(mailbox.id) === messageHighlight.mailboxId)}>
-              <summary className="mailbox-domain-heading"><span className="mailbox-domain-title">{mailboxBrand(domain).logo ? <img className="mailbox-domain-logo" src={mailboxBrand(domain).logo} alt="" width="22" height="22" /> : <span className="mailbox-domain-initials" aria-hidden="true">{mailboxBrand(domain).initials}</span>}<span>{domain}</span></span></summary>
+              <summary className="mailbox-domain-heading"><span className="mailbox-domain-title">{mailboxBrand(domain).logo ? <img className="mailbox-domain-logo" src={brandAsset(mailboxBrand(domain).logo)} alt="" width="22" height="22" /> : <span className="mailbox-domain-initials" aria-hidden="true">{mailboxBrand(domain).initials}</span>}<span>{domain}</span></span></summary>
               <div className="mailbox-domain-items">
               {domainMailboxes.map((mailbox) => <button key={mailbox.id} type="button" className={`mailbox-link ${messageHighlight.mailboxId === String(mailbox.id) ? 'selected' : ''}`} aria-current={messageHighlight.mailboxId === String(mailbox.id) ? 'page' : undefined} title={mailbox.address} onClick={() => navigateToView(isSettings ? 'Unified inbox' : activeFolder, String(mailbox.id))}>{mailbox.address}</button>)}
               </div>
