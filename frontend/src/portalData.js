@@ -17,6 +17,9 @@ const domainPattern = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z
 // Sites tracked by the portal that have no mailbox in the mail app.
 export const PORTAL_EXTRA_DOMAINS = Object.freeze(['ticketneon.com', 'deadmonville.com']);
 
+// Mail domains Mosa does not want on the portal (their mailboxes stay in Mail).
+export const PORTAL_HIDDEN_DOMAINS = Object.freeze(['santasbag.ca', 'delishearsentertainment.com', 'madekunle.com']);
+
 export function portalDomains(domains = [], mailboxes = []) {
   const names = new Set(PORTAL_EXTRA_DOMAINS);
   for (const item of domains) if (item?.domain_name) names.add(String(item.domain_name).toLowerCase());
@@ -24,7 +27,7 @@ export function portalDomains(domains = [], mailboxes = []) {
     const name = mailbox?.domain_name || String(mailbox?.address || '').split('@')[1];
     if (name) names.add(String(name).toLowerCase());
   }
-  return [...names].filter((name) => domainPattern.test(name)).sort((a, b) => domainRank(a) - domainRank(b) || a.localeCompare(b));
+  return [...names].filter((name) => domainPattern.test(name) && !PORTAL_HIDDEN_DOMAINS.includes(name)).sort((a, b) => domainRank(a) - domainRank(b) || a.localeCompare(b));
 }
 
 export function readPortalDomain(search, available) {
