@@ -1285,3 +1285,23 @@ select:not([multiple]):not([size]) {
 .portal-donut-count { font-weight: 650; font-variant-numeric: tabular-nums; }
 .portal-donut-pct { color: #6b7686; font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) { .portal-donut-wrap { grid-template-columns: 1fr; } .portal-donut-legend { border-left: 0; padding-left: 0; } }
+
+/* Compact banner + stat row (Mosa, Dec 8). */
+.portal-content { gap: 12px; }
+.portal-heading { padding: 10px 16px; border-radius: 14px; }
+.portal-heading-main { gap: 12px; }
+.portal-heading h1 { font-size: 19px; margin: 0 0 1px; letter-spacing: -.3px; }
+.portal-heading p { font-size: 12px; }
+.portal-hero-icon, .portal-hero-icon .mailbox-domain-logo, .portal-hero-icon .mailbox-domain-initials { width: 38px; height: 38px; flex-basis: 38px; border-radius: 10px; }
+.portal-hero-icon { box-shadow: none; }
+.portal-hero-icon svg { width: 22px; height: 22px; }
+.portal-hero-icon .mailbox-domain-initials { font-size: 13px; }
+.portal-live-badge { padding: 7px 14px; font-size: 12px; gap: 6px; box-shadow: none; }
+.portal-stats { gap: 12px; }
+.portal-stat { padding: 10px 14px; column-gap: 10px; border-radius: 14px; border-top-width: 2px; }
+.portal-stat-icon { padding-top: 1px; }
+.portal-stat-icon svg { width: 18px; height: 18px; }
+.portal-stat-text { gap: 0; }
+.portal-stat-label { font-size: 12px; }
+.portal-stat-value { font-size: 21px; line-height: 1.25; letter-spacing: -.4px; }
+.portal-stat-hint { font-size: 11px; }
