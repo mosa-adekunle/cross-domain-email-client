@@ -26,12 +26,13 @@ final class AnalyticsReportController
         }
         $since = Carbon::now($tz)->startOfDay()->subDays($days - 1);
         $sinceUtc = $since->copy()->utc();
-        $hideOwner = $request->boolean('hide_owner');
-        $visits = fn (): Builder => DB::table('analytics_visits')->whereIn('domain', $domains)->where('started_at', '>=', $sinceUtc)
-            ->when($hideOwner, fn ($q) => $q->where('is_owner', false));
-        $pages = fn (): Builder => DB::table('analytics_page_views as p')->join('analytics_visits as v', 'v.id', '=', 'p.visit_id')
-            ->whereIn('v.domain', $domains)->where('v.started_at', '>=', $sinceUtc)
-            ->when($hideOwner, fn ($q) => $q->where('v.is_owner', false));
+        $base = fn (): Builder => DB::table('analytics_visits')->whereIn('domain', $domains)->where('started_at', '>=', $sinceUtc);
+        $visits = fn (): Builder => $this->filters($base(), $request);
+        $pages = fn (): Builder => $this->filters(DB::table('analytics_page_views as p')->join('analytics_visits as v', 'v.id', '=', 'p.visit_id')
+            ->whereIn('v.domain', $domains)->where('v.started_at', '>=', $sinceUtc), $request, 'v.');
+        // Counts for the Humans / Bots switch (owner filter applied, traffic not).
+        $traffic = $this->filters($base(), $request, '', false)
+            ->selectRaw('coalesce(sum(case when is_bot then 0 else 1 end),0) as humans, coalesce(sum(case when is_bot then 1 else 0 end),0) as bots')->first();
 
         $totals = $visits()->selectRaw('count(*) as visits, count(distinct coalesce(visitor_id, visitor_hash)) as visitors, coalesce(sum(page_count),0) as page_views,'
             .' coalesce(avg(extract(epoch from (coalesce(ended_at, last_seen_at) - started_at))),0) as avg_seconds,'
@@ -53,6 +54,8 @@ final class AnalyticsReportController
             'domain' => $selected,
             'tracked_domains' => $tracked,
             'days' => $days,
+            'filters' => ['traffic' => $this->traffic($request), 'includeOwner' => $request->boolean('include_owner')],
+            'trafficCounts' => ['humans' => (int) $traffic->humans, 'bots' => (int) $traffic->bots],
             'timezone' => $tz,
             'totals' => [
                 'visits' => (int) $totals->visits,
@@ -88,8 +91,7 @@ final class AnalyticsReportController
         $perPage = max(5, min(100, (int) $request->query('per_page', 25)));
         $page = max(1, (int) $request->query('page', 1));
         $visitor = strtolower((string) $request->query('visitor', ''));
-        $query = DB::table('analytics_visits')->whereIn('domain', $domains)
-            ->when($request->boolean('hide_owner'), fn ($q) => $q->where('is_owner', false))
+        $query = $this->filters(DB::table('analytics_visits')->whereIn('domain', $domains), $request)
             ->when(preg_match('/^[0-9a-f]{8,64}$/', $visitor) === 1, fn ($q) => $q->where('visitor_id', 'like', $visitor.'%'));
         $total = (clone $query)->count();
         $sort = VisitSort::key($request->query('sort'));
@@ -162,6 +164,27 @@ final class AnalyticsReportController
         return $result;
     }
 
+    /** humans (default) | bots | all */
+    private function traffic(Request $request): string
+    {
+        $value = (string) $request->query('traffic', 'humans');
+        return in_array($value, ['humans', 'bots', 'all'], true) ? $value : 'humans';
+    }
+
+    /**
+     * Owner visits are excluded unless include_owner=1 (owner decision 2026-12-08),
+     * and only humans are shown unless traffic=bots|all.
+     */
+    private function filters(Builder $query, Request $request, string $prefix = '', bool $withTraffic = true): Builder
+    {
+        if (! $request->boolean('include_owner')) $query->where($prefix.'is_owner', false);
+        if ($withTraffic) {
+            $traffic = $this->traffic($request);
+            if ($traffic !== 'all') $query->where($prefix.'is_bot', $traffic === 'bots');
+        }
+        return $query;
+    }
+
     private function visit(object $row, array $counts = []): array
     {
         $started = Carbon::parse($row->started_at);
@@ -175,6 +198,8 @@ final class AnalyticsReportController
             'visitorVisits' => $row->visitor_id ? ($counts[$row->visitor_id]['total'] ?? 1) : null,
             'visitNumber' => $row->visitor_id ? ($counts[$row->visitor_id]['ordinals'][(int) $row->id] ?? null) : null,
             'isOwner' => (bool) $row->is_owner,
+            'isBot' => (bool) ($row->is_bot ?? false),
+            'botReason' => $row->bot_reason ?? null,
             'startedAt' => $started->toIso8601String(),
             'leftAt' => $active ? null : $left->toIso8601String(),
             // "reported" = the browser told us it left; "estimated" = last heartbeat.

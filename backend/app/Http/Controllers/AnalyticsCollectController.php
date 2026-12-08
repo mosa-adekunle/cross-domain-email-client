@@ -34,7 +34,6 @@ final class AnalyticsCollectController
         if (str_contains($purpose, 'prefetch') || str_contains($purpose, 'prerender')) return $done;
 
         $ua = substr((string) $request->userAgent(), 0, 512);
-        if (Classifier::isBot($ua)) return $done;
 
         // Cloudflare sits in front of the shared Caddy gateway, so REMOTE_ADDR is
         // the gateway container. Use the visitor address only in memory.
@@ -48,19 +47,20 @@ final class AnalyticsCollectController
         $type = $data['t'] ?? null;
         $visitId = $data['v'] ?? null;
         if (! in_array($type, ['pageview', 'leave', 'ping'], true) || ! is_string($visitId) || ! Str::isUuid($visitId)) return $done;
-        if (($data['wd'] ?? false) === true) return $done; // navigator.webdriver: automated browser
+        // Bots that run the tracker are recorded but flagged (shown under "Bots").
+        $botReason = Classifier::botReason($ua, ($data['wd'] ?? false) === true);
 
         $visitId = strtolower($visitId);
         $now = now();
         if ($type === 'pageview') {
-            $this->pageView($request, $data, $domain, $visitId, $ua, $ip, $now);
+            $this->pageView($request, $data, $domain, $visitId, $ua, $ip, $now, $botReason);
         } else {
             $this->activity($data, $domain, $visitId, $type, $now);
         }
         return $done;
     }
 
-    private function pageView(Request $request, array $data, string $domain, string $visitId, string $ua, string $ip, $now): void
+    private function pageView(Request $request, array $data, string $domain, string $visitId, string $ua, string $ip, $now, ?string $botReason): void
     {
         $path = Classifier::cleanPath(is_string($data['p'] ?? null) ? $data['p'] : '/');
         $title = is_string($data['ti'] ?? null) ? mb_substr(trim($data['ti']), 0, 200) : null;
@@ -73,7 +73,7 @@ final class AnalyticsCollectController
         $visitorId = Classifier::visitorId($secret, $domain, $ip, $ua);
         $owner = Classifier::isOwnerToken($data['o'] ?? null, $secret, $domain);
 
-        DB::transaction(function () use ($data, $domain, $visitId, $ua, $ip, $now, $path, $title, $width, $utm, $country, $visitorId, $owner, $secret): void {
+        DB::transaction(function () use ($data, $domain, $visitId, $ua, $ip, $now, $path, $title, $width, $utm, $country, $visitorId, $owner, $secret, $botReason): void {
             DB::table('analytics_visits')->insertOrIgnore([
                 'public_id' => (string) Str::uuid(),
                 'domain' => $domain,
@@ -81,6 +81,8 @@ final class AnalyticsCollectController
                 'visitor_hash' => Classifier::visitorHash($secret, $now->copy()->utc()->toDateString(), $domain, $ip, $ua),
                 'visitor_id' => $visitorId,
                 'is_owner' => $owner,
+                'is_bot' => $botReason !== null,
+                'bot_reason' => $botReason,
                 'started_at' => $now,
                 'last_seen_at' => $now,
                 'entry_path' => $path,

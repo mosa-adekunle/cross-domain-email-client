@@ -13,6 +13,22 @@ final class VisitClassifier
         .'discord|slackbot|skypeuripreview|applebot|yandex|baidu|duckduck|semrush|ahrefs|mj12|petalbot|'
         .'bytespider|gptbot|claudebot|anthropic|ccbot|perplexity/i';
 
+    /**
+     * Why this request looks automated, or null for a normal browser:
+     * "headless" (HeadlessChrome, PhantomJS…), "automation" (navigator.webdriver,
+     * Selenium, Playwright, Puppeteer), "crawler" (search/AI/SEO/social bots,
+     * uptime monitors) or "script" (curl, python, empty or non-browser agents).
+     */
+    public static function botReason(string $userAgent, bool $webdriver = false): ?string
+    {
+        $ua = trim($userAgent);
+        if ($webdriver || preg_match('/selenium|puppeteer|playwright/i', $ua)) return 'automation';
+        if (preg_match('/headless|phantomjs/i', $ua)) return 'headless';
+        if ($ua === '' || strlen($ua) < 20 || ! str_contains($ua, 'Mozilla/')
+            || preg_match('/curl\/|wget\/|python-|httpclient|okhttp|go-http-client|java\/|libwww|axios\/|node-fetch|scrapy/i', $ua)) return 'script';
+        return self::isBot($ua) ? 'crawler' : null;
+    }
+
     public static function isBot(string $userAgent): bool
     {
         $ua = trim($userAgent);

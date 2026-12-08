@@ -19,7 +19,7 @@
   var IDLE_MS = 30 * 60 * 1000;
   var HEARTBEAT_MS = 30 * 1000;
   var nav = navigator;
-  if (window.__mnVisitTracker || nav.webdriver) return;
+  if (window.__mnVisitTracker) return;
   if (/^(localhost|127\.|\[::1\])/.test(location.hostname) || location.protocol !== 'https:') return;
   window.__mnVisitTracker = true;
 
@@ -95,6 +95,7 @@
     if (path === currentPath) return;
     var v = visit(false);
     var payload = { t: 'pageview', v: v.id, p: path, ti: document.title.slice(0, 200), w: screen.width };
+    if (nav.webdriver) payload.wd = true; // recorded, flagged as a bot
     if (owner) payload.o = owner;
     if (currentPath === null) {
       payload.r = document.referrer || '';

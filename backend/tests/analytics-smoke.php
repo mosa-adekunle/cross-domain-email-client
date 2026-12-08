@@ -39,4 +39,9 @@ $assert(! C::isOwnerToken($token, 'k', 'ticketneon.com') && ! C::isOwnerToken('x
 $assert(S::key('pages') === 'pages' && S::key('drop table') === 'arrived' && S::key(null) === 'arrived', 'sort key whitelisted');
 $assert(S::direction('ASC') === 'asc' && S::direction('x') === 'desc', 'sort direction normalised');
 $assert(S::expressions('journey') === ['entry_path', 'exit_path'] && S::expressions('nope') === ['started_at'], 'sort expressions fixed');
+$assert(C::botReason($chrome) === null && C::botReason($iphone) === null, 'browsers are humans');
+$assert(C::botReason($chrome, true) === 'automation', 'webdriver flagged');
+$assert(C::botReason('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)') === 'crawler', 'crawler flagged');
+$assert(C::botReason('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0 Safari/537.36') === 'headless', 'headless flagged');
+$assert(C::botReason('curl/8.4.0') === 'script' && C::botReason('') === 'script', 'scripts flagged');
 echo "Visit analytics classifier smoke checks passed.\n";

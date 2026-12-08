@@ -12,10 +12,16 @@ First-party, cookie-less visit journeys for the owner's own sites, shown on
 - **Read (admin session only):** `GET /api/analytics/summary`, `/api/analytics/visits`, `/api/analytics/visits/{id}`.
 - Tables: `analytics_visits`, `analytics_page_views` (migration `2026_12_07_000001`).
 
+## Portal filters (owner decisions 2026-12-08)
+- The owner's own visits are excluded from every number, chart and list unless "Include my visits" is ticked
+  (API: `include_owner=1`). Traffic defaults to Humans (`traffic=humans|bots|all`). Both are remembered per browser.
+- Bots that run the tracker are recorded with `is_bot` and `bot_reason` (automation, headless, crawler, script)
+  instead of being dropped. Crawlers that never run JavaScript don't reach the tracker at all.
+
 ## Filtering and limits
 - Only domains in `ANALYTICS_DOMAINS` (default `receiptboss.ca`) are accepted, and the request `Origin`
   (or `Referer`) must be that domain or its `www.` host.
-- Bots: crawler/headless/scripted user agents, `navigator.webdriver`, and prefetch/prerender requests are dropped.
+- Prefetch/prerender requests are dropped; bot visits are kept but flagged (see Portal filters).
 - 120 requests/minute per visitor (keyed on a hash of `CF-Connecting-IP`, since REMOTE_ADDR is the shared gateway).
 
 ## Privacy
