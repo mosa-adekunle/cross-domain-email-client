@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Analytics\VisitClassifier as Classifier;
+use App\Support\Analytics\VisitSort;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -91,6 +92,12 @@ final class AnalyticsReportController
             ->when($request->boolean('hide_owner'), fn ($q) => $q->where('is_owner', false))
             ->when(preg_match('/^[0-9a-f]{8,64}$/', $visitor) === 1, fn ($q) => $q->where('visitor_id', 'like', $visitor.'%'));
         $total = (clone $query)->count();
+        $sort = VisitSort::key($request->query('sort'));
+        $direction = VisitSort::direction($request->query('dir'));
+        foreach (VisitSort::expressions($sort) as $expression) {
+            // NULLs (e.g. visits recorded before visitor ids) always sort last.
+            $query->orderByRaw($expression.' '.$direction.' NULLS LAST');
+        }
         $rows = $query->orderByDesc('started_at')->orderByDesc('id')->offset(($page - 1) * $perPage)->limit($perPage)->get();
         $counts = $this->visitCounts($rows);
         return $this->json([
@@ -98,6 +105,8 @@ final class AnalyticsReportController
             'page' => $page,
             'perPage' => $perPage,
             'total' => $total,
+            'sort' => $sort,
+            'dir' => $direction,
         ]);
     }
 

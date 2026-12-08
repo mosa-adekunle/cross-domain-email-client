@@ -1305,3 +1305,12 @@ select:not([multiple]):not([size]) {
 .portal-stat-label { font-size: 12px; }
 .portal-stat-value { font-size: 21px; line-height: 1.25; letter-spacing: -.4px; }
 .portal-stat-hint { font-size: 11px; }
+
+/* Sortable Visits headers (tablesorter-style). */
+.portal-sortable { padding: 0 !important; }
+.portal-sortable button { display: inline-flex; align-items: center; gap: 6px; width: 100%; border: 0; background: none; padding: 10px 8px; font: inherit; color: inherit; font-weight: 650; text-align: left; cursor: pointer; white-space: nowrap; }
+.portal-sortable button:hover { color: var(--portal-ink); background: var(--portal-tint); }
+.portal-sortable button:focus-visible { outline: 2px solid var(--portal-bar); outline-offset: -2px; }
+.portal-sort-arrow { font-size: 10px; color: #a7b0bd; }
+.portal-sortable.sorted button { color: var(--portal-ink); }
+.portal-sortable.sorted .portal-sort-arrow { color: var(--portal-bar); }

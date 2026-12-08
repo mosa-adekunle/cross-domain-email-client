@@ -1,6 +1,7 @@
 <?php
 require __DIR__.'/../vendor/autoload.php';
 use App\Support\Analytics\VisitClassifier as C;
+use App\Support\Analytics\VisitSort as S;
 
 $assert = static function (bool $ok, string $name): void { if (! $ok) throw new RuntimeException($name); };
 $chrome = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
@@ -35,4 +36,7 @@ $assert(! str_contains($id, '1.2.3.4'), 'visitor id hides IP');
 $token = C::ownerToken('k', 'receiptboss.ca');
 $assert(C::isOwnerToken($token, 'k', 'receiptboss.ca'), 'owner token accepted');
 $assert(! C::isOwnerToken($token, 'k', 'ticketneon.com') && ! C::isOwnerToken('x', 'k', 'receiptboss.ca') && ! C::isOwnerToken(null, 'k', 'receiptboss.ca'), 'wrong owner token rejected');
+$assert(S::key('pages') === 'pages' && S::key('drop table') === 'arrived' && S::key(null) === 'arrived', 'sort key whitelisted');
+$assert(S::direction('ASC') === 'asc' && S::direction('x') === 'desc', 'sort direction normalised');
+$assert(S::expressions('journey') === ['entry_path', 'exit_path'] && S::expressions('nope') === ['started_at'], 'sort expressions fixed');
 echo "Visit analytics classifier smoke checks passed.\n";

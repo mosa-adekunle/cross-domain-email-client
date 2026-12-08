@@ -253,12 +253,50 @@ function LeftCell({ visit }) {
   return <span title={visit.leftAtSource === 'estimated' ? 'Estimated from the last activity signal' : 'Reported by the browser'}>{formatDateTime(visit.leftAt)}{visit.leftAtSource === 'estimated' ? ' (approx.)' : ''}</span>;
 }
 
+// Sortable columns, like jQuery tablesorter but in React. Sorting happens on the
+// server so it covers every page of visits, not just the 20 on screen.
+const VISIT_COLUMNS = [
+  { key: 'arrived', label: 'Arrived', first: 'desc' },
+  { key: 'visitor', label: 'Visitor', first: 'asc' },
+  { key: 'domain', label: 'Domain', first: 'asc', allDomainsOnly: true },
+  { key: 'journey', label: 'Journey', first: 'asc' },
+  { key: 'pages', label: 'Pages', first: 'desc' },
+  { key: 'duration', label: 'Time on site', first: 'desc' },
+  { key: 'left', label: 'Left', first: 'desc' },
+  { key: 'from', label: 'From', first: 'asc' },
+];
+
+const sortDescriptions = {
+  arrived: ['oldest first', 'newest first'], visitor: ['by visitor A–Z', 'by visitor Z–A'], domain: ['by domain A–Z', 'by domain Z–A'],
+  journey: ['by entry page A–Z', 'by entry page Z–A'], pages: ['fewest pages first', 'most pages first'],
+  duration: ['shortest first', 'longest first'], left: ['left earliest first', 'left latest first'], from: ['by source A–Z', 'by source Z–A'],
+};
+
+function SortHeader({ column, sort, onSort }) {
+  const activeSort = sort.key === column.key;
+  const ariaSort = activeSort ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none';
+  return (
+    <th scope="col" aria-sort={ariaSort} className={`portal-sortable ${activeSort ? 'sorted' : ''}`}>
+      <button type="button" onClick={() => onSort(column)} title={`Sort by ${column.label.toLowerCase()}`}>
+        {column.label}
+        <span className="portal-sort-arrow" aria-hidden="true">{activeSort ? (sort.dir === 'asc' ? '▲' : '▼') : '⇅'}</span>
+      </button>
+    </th>
+  );
+}
+
 function VisitsPanel({ domain, showDomain, onOpen, refreshKey, hideOwn, onHideOwn, visitor, onVisitor }) {
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [ownerOpen, setOwnerOpen] = useState(false);
-  useEffect(() => { setPage(1); }, [domain, hideOwn, visitor]);
+  const [sort, setSort] = useState({ key: 'arrived', dir: 'desc' });
+  const onSort = useCallback((column) => {
+    setSort((current) => (current.key === column.key
+      ? { key: column.key, dir: current.dir === 'asc' ? 'desc' : 'asc' }
+      : { key: column.key, dir: column.first }));
+  }, []);
+  useEffect(() => { setPage(1); }, [domain, hideOwn, visitor, sort]);
   useEffect(() => {
     let active = true;
     setError('');
@@ -266,18 +304,20 @@ function VisitsPanel({ domain, showDomain, onOpen, refreshKey, hideOwn, onHideOw
     if (domain) query.set('domain', domain);
     if (hideOwn) query.set('hide_owner', '1');
     if (visitor) query.set('visitor', visitor);
+    query.set('sort', sort.key);
+    query.set('dir', sort.dir);
     api(`/analytics/visits?${query}`)
       .then((body) => active && setData(body))
       .catch(() => active && setError('Unable to load visits.'));
     return () => { active = false; };
-  }, [domain, page, refreshKey, hideOwn, visitor]);
+  }, [domain, page, refreshKey, hideOwn, visitor, sort]);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.perPage)) : 1;
   return (
     <section className="panel portal-card">
       <div className="portal-card-head">
         <CardTitle icon="list">Visits</CardTitle>
         <div className="portal-visits-tools">
-          <span className="portal-card-hint">{data ? `${number.format(data.total)} recorded · newest first · ${browserTimeZone}` : 'Loading…'}</span>
+          <span className="portal-card-hint">{data ? `${number.format(data.total)} recorded · ${sortDescriptions[sort.key][sort.dir === 'asc' ? 0 : 1]} · ${browserTimeZone}` : 'Loading…'}</span>
           <label className="portal-check"><input type="checkbox" checked={hideOwn} onChange={(event) => onHideOwn(event.target.checked)} /> Hide my visits</label>
           <button type="button" className="portal-button" onClick={() => setOwnerOpen((open) => !open)} aria-expanded={ownerOpen}>This is me…</button>
         </div>
@@ -293,7 +333,7 @@ function VisitsPanel({ domain, showDomain, onOpen, refreshKey, hideOwn, onHideOw
       {data && !data.visits.length && <p className="portal-empty">No visits recorded yet. They appear here as soon as someone opens the site.</p>}
       {data && data.visits.length > 0 && (
         <table className="portal-table portal-visits">
-          <thead><tr><th scope="col">Arrived</th><th scope="col">Visitor</th>{showDomain && <th scope="col">Domain</th>}<th scope="col">Journey</th><th scope="col">Pages</th><th scope="col">Time on site</th><th scope="col">Left</th><th scope="col">From</th></tr></thead>
+          <thead><tr>{VISIT_COLUMNS.filter((column) => showDomain || !column.allDomainsOnly).map((column) => <SortHeader key={column.key} column={column} sort={sort} onSort={onSort} />)}</tr></thead>
           <tbody>
             {data.visits.map((visit) => (
               <tr key={visit.id} className={`portal-visit-row ${visit.isOwner ? 'is-owner' : ''}`} onClick={() => onOpen(visit.id)}>
@@ -312,9 +352,9 @@ function VisitsPanel({ domain, showDomain, onOpen, refreshKey, hideOwn, onHideOw
       )}
       {data && pages > 1 && (
         <div className="portal-pager">
-          <button type="button" className="portal-button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Newer</button>
+          <button type="button" className="portal-button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button>
           <span>Page {page} of {pages}</span>
-          <button type="button" className="portal-button" disabled={page >= pages} onClick={() => setPage((value) => value + 1)}>Older</button>
+          <button type="button" className="portal-button" disabled={page >= pages} onClick={() => setPage((value) => value + 1)}>Next</button>
         </div>
       )}
     </section>
