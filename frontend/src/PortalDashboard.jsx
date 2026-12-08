@@ -28,12 +28,40 @@ function DomainBadge({ domain }) {
     : <span className="mailbox-domain-initials" aria-hidden="true">{brand.initials}</span>;
 }
 
-function StatTile({ label, value, hint }) {
+const iconPaths = {
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></>,
+  layers: <><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 13 9 5 9-5" /><path d="m3 17.5 9 5 9-5" /></>,
+  eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  bars: <><path d="M4 20V10M9.3 20V4M14.6 20v-7M20 20V8" /></>,
+  list: <><path d="M9 6h12M9 12h12M9 18h12" /><path d="M4 6h.01M4 12h.01M4 18h.01" /></>,
+  file: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></>,
+  enter: <><path d="M3 12h12M11 8l4 4-4 4" /><path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /></>,
+  exit: <><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" /><path d="M9 12h12M17 8l4 4-4 4" /></>,
+  link: <><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></>,
+  monitor: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></>,
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z" /></>,
+  refresh: <><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></>,
+  table: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></>,
+};
+
+function Icon({ name, size = 20 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{iconPaths[name]}</svg>;
+}
+
+function CardTitle({ icon, children }) {
+  return <h2 className="portal-card-title"><span className="portal-card-icon"><Icon name={icon} size={19} /></span>{children}</h2>;
+}
+
+function StatTile({ icon, label, value, hint }) {
   return (
     <div className="portal-stat">
-      <span className="portal-stat-label">{label}</span>
-      <strong className="portal-stat-value">{value}</strong>
-      <span className="portal-stat-hint">{hint}</span>
+      <span className="portal-stat-icon"><Icon name={icon} size={26} /></span>
+      <div className="portal-stat-text">
+        <span className="portal-stat-label">{label}</span>
+        <strong className="portal-stat-value">{value}</strong>
+        <span className="portal-stat-hint">{hint}</span>
+      </div>
     </div>
   );
 }
@@ -51,7 +79,7 @@ function VisitorsChart({ daily }) {
     return () => observer.disconnect();
   }, []);
   const max = Math.max(1, ...daily.map((day) => day.visitors));
-  const height = 220;
+  const height = 170;
   const pad = { top: 12, right: 8, bottom: 26, left: 48 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
@@ -75,7 +103,7 @@ function VisitorsChart({ daily }) {
             <g key={day.date} onMouseEnter={() => setHover(i)}>
               <rect x={pad.left + i * slot} y={pad.top} width={slot} height={plotH} fill="transparent" />
               <path className={`portal-bar ${hover === i ? 'active' : ''}`} d={`M${x},${pad.top + plotH} V${y + r} Q${x},${y} ${x + r},${y} H${x + barW - r} Q${x + barW},${y} ${x + barW},${y + r} V${pad.top + plotH} Z`} />
-              {(i % 2 === 0 || i === daily.length - 1) && <text x={x + barW / 2} y={height - 8} textAnchor="middle" className="portal-axis">{shortDate.format(new Date(`${day.date}T00:00:00Z`))}</text>}
+              {(slot >= 52 || i % 2 === 0 || i === daily.length - 1) && <text x={x + barW / 2} y={height - 8} textAnchor="middle" className="portal-axis">{shortDate.format(new Date(`${day.date}T00:00:00Z`))}</text>}
             </g>
           );
         })}
@@ -90,21 +118,66 @@ function VisitorsChart({ daily }) {
   );
 }
 
-function RankedList({ title, items, unit }) {
+function RankedList({ title, icon, items, unit }) {
   const max = Math.max(1, ...items.map((item) => item.count));
   return (
     <section className="panel portal-card">
-      <h2>{title}</h2>
+      <CardTitle icon={icon}>{title}</CardTitle>
       {!items.length && <p className="portal-empty">No data yet.</p>}
       <ol className="portal-ranked">
         {items.map((item) => (
-          <li key={item.label}>
-            <div className="portal-ranked-row"><span className="portal-ranked-label" title={item.label}>{item.label}</span><span className="portal-ranked-value">{number.format(item.count)}</span></div>
-            <div className="portal-meter" aria-hidden="true"><span style={{ width: `${(item.count / max) * 100}%` }} /></div>
+          <li key={item.label} title={`${item.label}: ${number.format(item.count)} ${unit}`}>
+            <span className="portal-ranked-label">{item.label}</span>
+            <span className="portal-meter" aria-hidden="true"><span style={{ width: `${(item.count / max) * 100}%` }} /></span>
+            <span className="portal-ranked-value">{number.format(item.count)}</span>
           </li>
         ))}
       </ol>
       <span className="visually-hidden">{unit}</span>
+    </section>
+  );
+}
+
+// Share of visits as a ring: one hue, stepping lighter per slice, with the
+// leading slice's share in the middle. The legend carries names and numbers.
+function DonutCard({ title, icon, items, unit }) {
+  const total = items.reduce((sum, item) => sum + item.count, 0);
+  const top = items.slice(0, 5);
+  const rest = total - top.reduce((sum, item) => sum + item.count, 0);
+  const slices = rest > 0 ? [...top, { label: 'Other', count: rest }] : top;
+  const r = 38;
+  const circumference = 2 * Math.PI * r;
+  const gap = slices.length > 1 ? 2 : 0;
+  let offset = 0;
+  const pct = (count) => (total ? Math.round((count / total) * 100) : 0);
+  return (
+    <section className="panel portal-card">
+      <CardTitle icon={icon}>{title}</CardTitle>
+      {!total ? <p className="portal-empty">No data yet.</p> : (
+        <div className="portal-donut-wrap">
+          <svg className="portal-donut" viewBox="0 0 100 100" role="img" aria-label={`${title}: ${slices.map((s) => `${s.label} ${pct(s.count)}%`).join(', ')}`}>
+            <circle cx="50" cy="50" r={r} className="portal-donut-track" />
+            {slices.map((slice, i) => {
+              const length = (slice.count / total) * circumference;
+              const dash = Math.max(0.01, length - gap);
+              const el = <circle key={slice.label} cx="50" cy="50" r={r} className="portal-donut-slice" style={{ opacity: 1 - i * 0.15 }} strokeDasharray={`${dash} ${circumference - dash}`} strokeDashoffset={-offset} transform="rotate(-90 50 50)"><title>{`${slice.label}: ${number.format(slice.count)} ${unit} (${pct(slice.count)}%)`}</title></circle>;
+              offset += length;
+              return el;
+            })}
+            <text x="50" y="50" className="portal-donut-value" textAnchor="middle" dominantBaseline="central">{pct(slices[0].count)}%</text>
+          </svg>
+          <ul className="portal-donut-legend">
+            {slices.map((slice, i) => (
+              <li key={slice.label}>
+                <span className="portal-donut-dot" style={{ opacity: 1 - i * 0.15 }} aria-hidden="true" />
+                <span className="portal-donut-label">{slice.label}</span>
+                <span className="portal-donut-count">{number.format(slice.count)}</span>
+                <span className="portal-donut-pct">({pct(slice.count)}%)</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
@@ -197,13 +270,13 @@ function VisitsPanel({ domain, showDomain, onOpen, refreshKey, hideOwn, onHideOw
   return (
     <section className="panel portal-card">
       <div className="portal-card-head">
-        <h2>Visits</h2>
+        <CardTitle icon="list">Visits</CardTitle>
         <div className="portal-visits-tools">
+          <span className="portal-card-hint">{data ? `${number.format(data.total)} recorded · newest first · ${browserTimeZone}` : 'Loading…'}</span>
           <label className="portal-check"><input type="checkbox" checked={hideOwn} onChange={(event) => onHideOwn(event.target.checked)} /> Hide my visits</label>
           <button type="button" className="portal-button" onClick={() => setOwnerOpen((open) => !open)} aria-expanded={ownerOpen}>This is me…</button>
         </div>
       </div>
-      <p className="portal-card-hint portal-visits-meta">{data ? `${number.format(data.total)} recorded · newest first · times in ${browserTimeZone}` : 'Loading…'}</p>
       {ownerOpen && <OwnerLinks onClose={() => setOwnerOpen(false)} />}
       {visitor && (
         <div className="portal-filter-pill" role="status">
@@ -222,11 +295,11 @@ function VisitsPanel({ domain, showDomain, onOpen, refreshKey, hideOwn, onHideOw
                 <td><button type="button" className="portal-visit-open" onClick={(event) => { event.stopPropagation(); onOpen(visit.id); }}>{formatDateTime(visit.startedAt)}</button></td>
                 <td className="portal-visitor-cell"><VisitorChip visit={visit} onSelect={visit.visitor ? onVisitor : undefined} />{visit.visitorVisits > 1 && <span className="portal-muted"> {ordinal(visit.visitNumber || 1)} visit</span>}</td>
                 {showDomain && <td>{visit.domain}</td>}
-                <td className="portal-visit-path" title={`${visit.entryPath} → ${visit.exitPath}`}><code>{visit.entryPath}</code>{visit.pageCount > 1 && <> … <code>{visit.exitPath}</code></>}</td>
+                <td className="portal-visit-path" title={`${visit.entryPath} → ${visit.exitPath}`}><span className="portal-path-chip">{visit.entryPath}</span>{visit.pageCount > 1 && visit.exitPath !== visit.entryPath && <><span className="portal-path-sep" aria-label="then">›</span><span className="portal-path-chip">{visit.exitPath}</span></>}</td>
                 <td>{number.format(visit.pageCount)}</td>
                 <td>{formatSpan(visit.durationSeconds)}</td>
                 <td><LeftCell visit={visit} /></td>
-                <td title={visitWhere(visit)}>{visit.referrer}</td>
+                <td className="portal-visit-from" title={visitWhere(visit)}>{visit.referrer}</td>
               </tr>
             ))}
           </tbody>
@@ -435,7 +508,7 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
       <div className="main">
         <header className="topbar">
           <label className="portal-domain-select">
-            <span>Domain</span>
+            <span>Domain:</span>
             <select value={selected} onChange={(event) => choose(event.target.value)} disabled={loading}>
               <option value={ALL_DOMAINS}>All domains{domains.length ? ` (${domains.length})` : ''}</option>
               {domains.map((domain) => <option key={domain} value={domain}>{domain}</option>)}
@@ -445,12 +518,16 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
         </header>
         <main className="content portal-content">
           <div className="portal-heading">
-            <div>
-              <h1>{selected ? <><span className="portal-hero-badge"><DomainBadge domain={selected} /></span> {selected}</> : 'All domains'}</h1>
-              <p>{live ? 'Visits and page journeys' : 'Visitors and events'} · last {RANGE_DAYS} days</p>
+            <svg className="portal-heading-wave" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120 C120 120 170 30 300 40 C420 50 470 0 600 10 V120 Z" /><path d="M120 120 C230 110 300 60 410 70 C500 78 540 40 600 45 V120 Z" /></svg>
+            <div className="portal-heading-main">
+              <span className="portal-hero-icon">{selected ? <DomainBadge domain={selected} /> : <Icon name="globe" size={30} />}</span>
+              <div>
+                <h1>{selected || 'All domains'}</h1>
+                <p>{live ? 'Website analytics' : 'Visitors and events'} · Last {RANGE_DAYS} days</p>
+              </div>
             </div>
             {summary && (live
-              ? <button type="button" className="portal-live-badge" title="Real visits recorded by the tracker. Click to refresh." onClick={() => setRefreshKey((key) => key + 1)}>Live data · Refresh</button>
+              ? <button type="button" className="portal-live-badge" title="Real visits recorded by the tracker. Click to refresh." onClick={() => setRefreshKey((key) => key + 1)}><Icon name="refresh" size={16} />Live data · Refresh</button>
               : <span className="portal-sample-badge" title="Analytics collection is not connected yet">Sample data</span>)}
           </div>
           {summary && !live && (
@@ -466,29 +543,29 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
           {metrics && (
             <div className="portal-stats">
               {live ? <>
-                <StatTile label="Visitors" value={number.format(metrics.totals.visitors)} hint={hideOwn ? 'Unique · your visits hidden' : 'Unique anonymous visitors'} />
-                <StatTile label="Visits" value={number.format(metrics.totals.visits)} hint={`${Math.round((metrics.totals.bounceRate || 0) * 100)}% viewed one page`} />
-                <StatTile label="Page views" value={number.format(metrics.totals.pageViews)} hint="All pages" />
-                <StatTile label="Avg. visit" value={formatDuration(metrics.totals.avgSessionSeconds)} hint="Time on site" />
+                <StatTile icon="user" label="Visitors" value={number.format(metrics.totals.visitors)} hint={hideOwn ? 'Unique · your visits hidden' : 'Unique anonymous visitors'} />
+                <StatTile icon="layers" label="Visits" value={number.format(metrics.totals.visits)} hint={`${Math.round((metrics.totals.bounceRate || 0) * 100)}% viewed one page`} />
+                <StatTile icon="eye" label="Page views" value={number.format(metrics.totals.pageViews)} hint="All pages" />
+                <StatTile icon="clock" label="Avg. visit" value={formatDuration(metrics.totals.avgSessionSeconds)} hint="Time on site" />
               </> : <>
-                <StatTile label="Visitors" value={number.format(metrics.totals.visitors)} hint={`Unique, last ${RANGE_DAYS} days`} />
-                <StatTile label="Page views" value={number.format(metrics.totals.pageViews)} hint="All pages" />
-                <StatTile label="Events" value={number.format(metrics.totals.events)} hint="Tracked interactions" />
-                <StatTile label="Avg. session" value={formatDuration(metrics.totals.avgSessionSeconds)} hint="Time on site" />
+                <StatTile icon="user" label="Visitors" value={number.format(metrics.totals.visitors)} hint={`Unique, last ${RANGE_DAYS} days`} />
+                <StatTile icon="eye" label="Page views" value={number.format(metrics.totals.pageViews)} hint="All pages" />
+                <StatTile icon="layers" label="Events" value={number.format(metrics.totals.events)} hint="Tracked interactions" />
+                <StatTile icon="clock" label="Avg. session" value={formatDuration(metrics.totals.avgSessionSeconds)} hint="Time on site" />
               </>}
             </div>
           )}
 
           {metrics && (
             <section className="panel portal-card">
-              <h2>Daily visitors</h2>
+              <CardTitle icon="bars">Daily visitors (last {RANGE_DAYS} days)</CardTitle>
               <VisitorsChart daily={metrics.daily} />
             </section>
           )}
 
           {!selected && summary && (
             <section className="panel portal-card">
-              <h2>By domain</h2>
+              <CardTitle icon="table">By domain</CardTitle>
               <table className="portal-table">
                 <thead><tr><th scope="col">Domain</th><th scope="col">Visitors</th><th scope="col">Visits</th><th scope="col">Page views</th><th scope="col">Avg. visit</th></tr></thead>
                 <tbody>
@@ -516,25 +593,25 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
 
           {metrics && live && (
             <div className="portal-grid-2">
-              <RankedList title="Top pages" items={metrics.topPages} unit="page views" />
-              <RankedList title="Entry pages" items={metrics.entryPages} unit="visits" />
-              <RankedList title="Exit pages" items={metrics.exitPages} unit="visits" />
-              <RankedList title="Referrers" items={metrics.referrers} unit="visits" />
-              <RankedList title="Devices" items={metrics.devices} unit="visits" />
-              <RankedList title="Countries" items={metrics.countries} unit="visits" />
+              <RankedList title="Top pages" icon="file" items={metrics.topPages} unit="page views" />
+              <RankedList title="Entry pages" icon="enter" items={metrics.entryPages} unit="visits" />
+              <RankedList title="Exit pages" icon="exit" items={metrics.exitPages} unit="visits" />
+              <RankedList title="Referrers" icon="link" items={metrics.referrers} unit="visits" />
+              <DonutCard title="Devices" icon="monitor" items={metrics.devices} unit="visits" />
+              <DonutCard title="Countries" icon="globe" items={metrics.countries} unit="visits" />
             </div>
           )}
 
           {metrics && !live && (
             <>
               <div className="portal-grid-2">
-                <RankedList title="Top pages" items={metrics.topPages} unit="page views" />
-                <RankedList title="Top events" items={metrics.topEvents} unit="events" />
-                <RankedList title="Referrers" items={metrics.referrers} unit="visitors" />
-                <RankedList title="Countries" items={metrics.countries} unit="visitors" />
+                <RankedList title="Top pages" icon="file" items={metrics.topPages} unit="page views" />
+                <RankedList title="Top events" icon="layers" items={metrics.topEvents} unit="events" />
+                <RankedList title="Referrers" icon="link" items={metrics.referrers} unit="visitors" />
+                <DonutCard title="Countries" icon="globe" items={metrics.countries} unit="visitors" />
               </div>
               <section className="panel portal-card">
-                <h2>Recent events</h2>
+                <CardTitle icon="list">Recent events</CardTitle>
                 <table className="portal-table">
                   <thead><tr><th scope="col">Event</th><th scope="col">Page</th><th scope="col">Country</th><th scope="col">When</th></tr></thead>
                   <tbody>
