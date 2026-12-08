@@ -18,7 +18,9 @@ final class CheckSiteHealth extends Command
     {
         if ($this->option('test-email')) {
             $sender = $monitor->sender();
-            $this->line('Sender: '.($sender ?: 'none found'));
+            $this->line('Sender: '.($sender ?: 'none found (set SITE_HEALTH_ALERT_FROM to a mailbox on an allowed domain)'));
+            $this->line('SMTP configured: '.(\App\Support\OutboundMessageData::configured() ? 'yes' : 'no').
+                ' (host '.(config('mail.mailers.smtp.host') ?: 'empty').', allowed domains: '.(implode(', ', config('outbound.allowed_domains', [])) ?: 'none').')');
             $this->line('Recipients: '.(implode(', ', config('site_health.alert_to', [])) ?: 'none (set SITE_HEALTH_ALERT_TO)'));
             $check = ['domain' => 'mail.madenorth.dev', 'url' => 'https://mail.madenorth.dev/', 'status' => 'up',
                 'http_status' => 200, 'response_ms' => 0, 'error' => null, 'checked_at' => now()];

@@ -21,5 +21,9 @@ RUN composer install --no-dev --prefer-dist --no-interaction --no-progress --opt
  && chmod -R u+rwX,go+rX,go-w . \
  && chown -R www-data:www-data storage bootstrap/cache
 
+COPY docker/api/start.sh /usr/local/bin/cdec-start
+RUN chmod 0755 /usr/local/bin/cdec-start
+
 EXPOSE 9000
+ENTRYPOINT ["cdec-start", "docker-php-entrypoint"]
 CMD ["php-fpm"]

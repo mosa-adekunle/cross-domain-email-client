@@ -1,7 +1,9 @@
 # Site health monitoring
 
-The `scheduler` container (compose.yaml) runs `php artisan schedule:work`, which runs
-`php artisan site-health:check` every 5 minutes (`SITE_HEALTH_CRON`).
+The API container's entrypoint (docker/api/start.sh) runs `php artisan schedule:work` as
+www-data beside PHP-FPM, which runs `php artisan site-health:check` every 5 minutes
+(`SITE_HEALTH_CRON`). It lives in the API container so it shares the API's SMTP and OUTBOUND_*
+settings, including any set by the host-only compose overlays. `RUN_SCHEDULER=false` turns it off.
 
 Each run fetches `https://<domain>/` for every domain in `SITE_HEALTH_DOMAINS` and stores a
 row in `site_health_checks` (status, HTTP code, response time, error, checked_at). Rows older
@@ -26,9 +28,9 @@ madenorth.dev mailbox.
 
 Useful commands (prefix with the compose command for production):
 
-    docker compose exec scheduler php artisan site-health:check --no-alerts   # check now, no email
-    docker compose exec scheduler php artisan site-health:check --test-email  # send a test alert
-    docker compose logs -f scheduler
+    docker compose exec api php artisan site-health:check --no-alerts   # check now, no email
+    docker compose exec api php artisan site-health:check --test-email  # send a test alert
+    docker compose logs -f api
 
 ## Portal
 
