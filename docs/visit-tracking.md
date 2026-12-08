@@ -1,7 +1,27 @@
 # Visit tracking (portal analytics)
 
 First-party, cookie-less visit journeys for the owner's own sites, shown on
-`/portal/dashboard`. Live now: **receiptboss.ca**. Other portal domains still show sample data.
+`/portal/dashboard`. Live (2026-12-08): **receiptboss.ca, madenorth.dev, deadmonville.com, ticketneon.com,
+davincicanvas.madenorth.dev**. Any other portal domain still shows sample data.
+
+## Where each site's tracker lives
+| Site | Repo | Server | First-party paths |
+| --- | --- | --- | --- |
+| receiptboss.ca | receiptboss (`apps/web/src/visitTracking.ts`, nginx `/rb-visit`) | shared host ip-172-31-11-132 | `/rb-visit` |
+| madenorth.dev | made-north (`docker/nginx.conf`, `resources/views/site.blade.php`) | shared host | `/mn-visit`, `/mn-visit.js` |
+| deadmonville.com | made-north-games (`docker/nginx.conf`, `resources/views/partials/visit-tracking.blade.php`) | shared host | `/mn-visit`, `/mn-visit.js` |
+| davincicanvas.madenorth.dev | davincicanvas (`server.mjs` `handleVisitTracking`) | shared host | `/mn-visit`, `/mn-visit.js` |
+| ticketneon.com | ticket-neon (`web/src/app/mn-visit*`, `web/src/lib/visit-analytics.ts`) | Ticket Neon host ip-10-78-1-145 | `/mn-visit`, `/mn-visit.js` |
+
+Sites on the shared host forward over the `made-north-games_edge` Docker network to `email-web:80`, passing
+User-Agent and Cloudflare's `CF-Connecting-IP` / `CF-IPCountry` and setting `Origin` to the site.
+`/mn-visit.js` is the hosted `track.js` served from the site itself, with `data-endpoint="/mn-visit"`.
+
+Ticket Neon is on another server, so its relay goes through Cloudflare to `https://mail.madenorth.dev/api/collect`.
+Cloudflare replaces `CF-Connecting-IP` there with the Ticket Neon server's address, so the relay sends the visitor's
+address and country as `X-MN-Visitor-IP` / `X-MN-Visitor-Country` together with `X-MN-Relay-Key`. The API trusts
+those headers only when the key matches `ANALYTICS_RELAY_KEY` (24+ characters, same value in the mail host `.env`
+and Ticket Neon `web/.env`). Without the key every Ticket Neon visitor would share the relay's address.
 
 ## How it works
 - **Collect:** sites send small `text/plain` JSON beacons to `POST https://mail.madenorth.dev/api/collect`
@@ -19,7 +39,7 @@ First-party, cookie-less visit journeys for the owner's own sites, shown on
   instead of being dropped. Crawlers that never run JavaScript don't reach the tracker at all.
 
 ## Filtering and limits
-- Only domains in `ANALYTICS_DOMAINS` (default `receiptboss.ca`) are accepted, and the request `Origin`
+- Only domains in `ANALYTICS_DOMAINS` (default: the five live sites above) are accepted, and the request `Origin`
   (or `Referer`) must be that domain or its `www.` host.
 - Prefetch/prerender requests are dropped; bot visits are kept but flagged (see Portal filters).
 - 120 requests/minute per visitor (keyed on a hash of `CF-Connecting-IP`, since REMOTE_ADDR is the shared gateway).

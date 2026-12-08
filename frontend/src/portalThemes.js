@@ -9,6 +9,9 @@
 //   brand gradient #fc54b8 -> #c161f7 -> #648bff, --tn-pink #f337cc, --tn-violet #9749ff, page #090a1b
 // deadmonville.com (made-north-games public/assets/deadmonville-info.css)
 //   lime #c5ff45 brand text / #baff36 CTA, page greens #07110d -> #182c17, #456333 border green
+// davincicanvas.madenorth.dev (davincicanvas public/styles.css, index.html)
+//   #ec1466 --pink + theme-color, #c90a53 darker pink (settings badge), #17203a --ink,
+//   #fff1f7 active-card tint, CTA gradient #fa8b00 -> #ee166e; logo mark public/assets/partners/canvas.svg
 // santasbag.ca    reds from the Santa's Bag logo bundled at src/assets/brands/santasbag.svg
 // Anything else uses the neutral Made North theme.
 export const NEUTRAL_THEME = Object.freeze({
@@ -38,6 +41,10 @@ const themes = {
   'deadmonville.com': {
     name: 'Deadmonville', accent: '#c5ff45', bar: '#456333', barActive: '#07110d', ink: '#07110d', tint: '#eef8dc',
     hero: 'radial-gradient(ellipse at 50% 0, #182c17 0, #07110d 70%)', heroText: '#c5ff45',
+  },
+  'davincicanvas.madenorth.dev': {
+    name: 'Da Vinci Canvas', accent: '#ec1466', bar: '#ec1466', barActive: '#c90a53', ink: '#17203a', tint: '#fff1f7',
+    hero: 'linear-gradient(110deg, #fa8b00, #ee166e 78%)', heroText: '#ffffff',
   },
   'santasbag.ca': {
     name: "Santa's Bag", accent: '#e83a2f', bar: '#e83a2f', barActive: '#c92a22', ink: '#3a0d0a', tint: '#fdebe9',

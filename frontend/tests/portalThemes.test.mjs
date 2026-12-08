@@ -21,4 +21,5 @@ test('Brand primaries match the colours in each site\'s code', () => {
   assert.equal(portalTheme('madenorth.dev').bar, '#d50012');
   assert.equal(portalTheme('deadmonville.com').heroText, '#c5ff45');
   assert.match(portalTheme('ticketneon.com').hero, /#fc54b8.*#c161f7.*#648bff/);
+  assert.equal(portalTheme('davincicanvas.madenorth.dev').accent, '#ec1466');
 });

@@ -16,7 +16,7 @@ export const RANGE_DAYS = 14;
 const domainPattern = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
 // Sites tracked by the portal that have no mailbox in the mail app.
-export const PORTAL_EXTRA_DOMAINS = Object.freeze(['ticketneon.com', 'deadmonville.com']);
+export const PORTAL_EXTRA_DOMAINS = Object.freeze(['ticketneon.com', 'deadmonville.com', 'davincicanvas.madenorth.dev']);
 
 // Mail domains Mosa does not want on the portal (their mailboxes stay in Mail).
 export const PORTAL_HIDDEN_DOMAINS = Object.freeze(['santasbag.ca', 'delishearsentertainment.com', 'madekunle.com']);

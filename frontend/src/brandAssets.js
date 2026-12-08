@@ -5,6 +5,7 @@ import madeNorthLogo from './assets/made-north-technologies-logo.svg?inline';
 import madeNorthMark from './assets/brands/made-north.svg?inline';
 import receiptBossMark from './assets/brands/receiptboss.svg?inline';
 import santasBagMark from './assets/brands/santasbag.svg?inline';
+import daVinciCanvasMark from './assets/brands/davincicanvas.svg?inline';
 
 export const MADE_NORTH_LOGO = madeNorthLogo;
 
@@ -13,6 +14,7 @@ const byPath = {
   '/brands/made-north.svg': madeNorthMark,
   '/brands/receiptboss.svg': receiptBossMark,
   '/brands/santasbag.svg': santasBagMark,
+  '/brands/davincicanvas.svg': daVinciCanvasMark,
 };
 
 export function brandAsset(path) {

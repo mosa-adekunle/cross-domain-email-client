@@ -5,7 +5,7 @@ import { portalDomains, readPortalDomain, portalDomainUrl, sampleDomainMetrics, 
 test('Domains come from configured domains and mailboxes in sidebar order, minus hidden ones', () => {
   const domains = [{ domain_name: 'madekunle.com' }, { domain_name: 'ReceiptBoss.ca' }, { domain_name: 'zeta.io' }];
   const mailboxes = [{ address: 'hi@santasbag.ca' }, { address: 'x@madenorth.dev', domain_name: 'madenorth.dev' }, { address: 'bad' }];
-  assert.deepEqual(portalDomains(domains, mailboxes), ['receiptboss.ca', 'madenorth.dev', 'deadmonville.com', 'ticketneon.com', 'zeta.io']);
+  assert.deepEqual(portalDomains(domains, mailboxes), ['receiptboss.ca', 'madenorth.dev', 'davincicanvas.madenorth.dev', 'deadmonville.com', 'ticketneon.com', 'zeta.io']);
 });
 
 test('Selected domain is read from the URL only when it is a known domain', () => {

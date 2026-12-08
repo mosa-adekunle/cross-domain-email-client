@@ -37,7 +37,11 @@ final class AnalyticsCollectController
 
         // Cloudflare sits in front of the shared Caddy gateway, so REMOTE_ADDR is
         // the gateway container. Use the visitor address only in memory.
-        $ip = (string) ($request->headers->get('CF-Connecting-IP') ?: $request->ip());
+        [$ip, $country] = Classifier::clientNetwork(
+            fn (string $name): ?string => $request->headers->get($name),
+            (string) config('analytics.relay_key', ''),
+            (string) $request->ip(),
+        );
         $limiterKey = 'analytics:'.hash('sha256', $ip);
         if (RateLimiter::tooManyAttempts($limiterKey, max(10, (int) config('analytics.per_minute', 120)))) return $done;
         RateLimiter::hit($limiterKey, 60);
@@ -53,21 +57,19 @@ final class AnalyticsCollectController
         $visitId = strtolower($visitId);
         $now = now();
         if ($type === 'pageview') {
-            $this->pageView($request, $data, $domain, $visitId, $ua, $ip, $now, $botReason);
+            $this->pageView($data, $domain, $visitId, $ua, $ip, $country, $now, $botReason);
         } else {
             $this->activity($data, $domain, $visitId, $type, $now);
         }
         return $done;
     }
 
-    private function pageView(Request $request, array $data, string $domain, string $visitId, string $ua, string $ip, $now, ?string $botReason): void
+    private function pageView(array $data, string $domain, string $visitId, string $ua, string $ip, ?string $country, $now, ?string $botReason): void
     {
         $path = Classifier::cleanPath(is_string($data['p'] ?? null) ? $data['p'] : '/');
         $title = is_string($data['ti'] ?? null) ? mb_substr(trim($data['ti']), 0, 200) : null;
         $width = is_int($data['w'] ?? null) ? $data['w'] : null;
         $utm = is_array($data['u'] ?? null) ? $data['u'] : [];
-        $country = strtoupper((string) $request->headers->get('CF-IPCountry', ''));
-        $country = preg_match('/^[A-Z]{2}$/', $country) && ! in_array($country, ['XX', 'T1'], true) ? $country : null;
 
         $secret = self::secret();
         $visitorId = Classifier::visitorId($secret, $domain, $ip, $ua);

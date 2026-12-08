@@ -146,4 +146,33 @@ final class VisitClassifier
         $value = trim(preg_replace('/[\x00-\x1f\x7f]/u', '', $value) ?? '');
         return $value === '' ? null : mb_substr($value, 0, 100);
     }
+
+    /**
+     * The visitor's network address and country, used only in memory.
+     *
+     * Sites on the shared gateway forward Cloudflare's CF-Connecting-IP and
+     * CF-IPCountry unchanged. A site on another server (Ticket Neon) relays
+     * through Cloudflare, which overwrites those headers with the relay's own
+     * address, so it sends X-MN-Visitor-IP / X-MN-Visitor-Country instead. They
+     * are trusted only with the shared ANALYTICS_RELAY_KEY.
+     *
+     * @param  callable(string): ?string  $header
+     * @return array{0: string, 1: ?string}
+     */
+    public static function clientNetwork(callable $header, string $relayKey, string $fallbackIp): array
+    {
+        $ip = (string) ($header('CF-Connecting-IP') ?: $fallbackIp);
+        $country = (string) $header('CF-IPCountry');
+        $offered = (string) $header('X-MN-Relay-Key');
+        if ($relayKey !== '' && strlen($relayKey) >= 24 && $offered !== '' && hash_equals($relayKey, $offered)) {
+            $relayed = trim((string) $header('X-MN-Visitor-IP'));
+            if (filter_var($relayed, FILTER_VALIDATE_IP)) {
+                $ip = $relayed;
+                $country = (string) $header('X-MN-Visitor-Country');
+            }
+        }
+        $country = strtoupper(trim($country));
+        $country = preg_match('/^[A-Z]{2}$/', $country) && ! in_array($country, ['XX', 'T1'], true) ? $country : null;
+        return [$ip, $country];
+    }
 }
