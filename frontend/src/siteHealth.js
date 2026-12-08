@@ -9,7 +9,12 @@ export function formatPolled(iso, now = new Date(), timeZone = HEALTH_TIME_ZONE)
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   const day = (d) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-  const time = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(date);
+  // Alberta is on permanent UTC-6 ("Alberta Time") since 2026 and tz data names it
+  // inconsistently (MDT/CST), so label Edmonton times ABT, as the alert emails do.
+  const clock = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(date);
+  const zone = timeZone === HEALTH_TIME_ZONE ? 'ABT'
+    : new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'short' }).formatToParts(date).find((p) => p.type === 'timeZoneName')?.value;
+  const time = zone ? `${clock} ${zone}` : clock;
   if (day(date) === day(now)) return time;
   const dateLabel = new Intl.DateTimeFormat('en-US', { timeZone, month: 'short', day: 'numeric' }).format(date);
   return `${dateLabel}, ${time}`;

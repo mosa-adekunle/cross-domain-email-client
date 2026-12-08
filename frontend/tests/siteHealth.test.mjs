@@ -5,7 +5,7 @@ import { formatMs, formatPolled, healthBadge } from '../src/siteHealth.js';
 const now = new Date('2026-12-08T20:00:00Z');
 // Alberta's offset comes from the runtime's tz data (it changed in 2026), so
 // build the expected clock text the same way instead of hardcoding MST/MDT.
-const clock = (iso) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Edmonton', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(iso));
+const clock = (iso) => `${new Intl.DateTimeFormat('en-US', { timeZone: 'America/Edmonton', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))} ABT`;
 const T = clock('2026-12-08T19:55:00Z');
 const health = {
   slow_ms: 3000, timezone: 'America/Edmonton',

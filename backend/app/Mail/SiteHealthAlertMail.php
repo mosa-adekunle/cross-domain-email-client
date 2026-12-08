@@ -23,10 +23,22 @@ class SiteHealthAlertMail extends Mailable
         };
     }
 
+    /**
+     * Edmonton time with a fixed label. Alberta stopped changing clocks in 2026
+     * (permanent UTC-6, "Alberta Time"), and tz data now abbreviates it
+     * inconsistently (PHP says CST, browsers MDT), so name it ourselves.
+     */
+    public static function localTime($time, string $tz): string
+    {
+        $local = Carbon::parse($time)->setTimezone($tz);
+        $label = $tz === 'America/Edmonton' ? 'ABT' : $local->format('T');
+        return $local->format('M j, Y g:i:s A').' '.$label.' (UTC'.$local->format('P').')';
+    }
+
     public function lines(): array
     {
         $tz = (string) config('site_health.timezone', 'America/Edmonton');
-        $when = fn ($t) => Carbon::parse($t)->setTimezone($tz)->format('M j, Y g:i:s A T');
+        $when = fn ($t) => self::localTime($t, $tz);
         $c = $this->check;
         $lines = [
             'Site' => $c['url'],

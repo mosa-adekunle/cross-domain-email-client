@@ -22,4 +22,5 @@ $n = R::next(['bad_streak' => 1, 'alerted_status' => null], 'up', 2); $assert($n
 $n = R::next($s, 'slow', 1); $assert($n['email'] === 'slow', 'alert_after=1 alerts immediately');
 $assert(R::overall(['up', 'slow', 'up']) === 'slow' && R::overall(['up', 'down', 'slow']) === 'down' && R::overall([]) === null, 'overall is the worst');
 $assert(R::shortError('cURL error 28: Operation timed out after 15001 milliseconds (see https://curl.haxx.se)') === 'cURL 28: Operation timed out after 15001 milliseconds', 'curl error shortened');
+$assert(App\Mail\SiteHealthAlertMail::localTime("2026-12-08T20:10:42Z", "America/Edmonton") === "Dec 8, 2026 2:10:42 PM ABT (UTC-06:00)", "email time is Edmonton ABT");
 echo "site health smoke tests passed\n";
