@@ -178,16 +178,20 @@ function VisitsPanel({ domain, showDomain, onOpen, refreshKey }) {
 function VisitJourney({ visitId, onClose }) {
   const [visit, setVisit] = useState(null);
   const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
   const closeRef = useRef(null);
+  useEffect(() => { setVisit(null); }, [visitId]);
   useEffect(() => {
     let active = true;
-    setVisit(null);
     setError('');
+    setRefreshing(true);
     api(`/analytics/visits/${encodeURIComponent(visitId)}`)
       .then((body) => active && setVisit(body.visit))
-      .catch(() => active && setError('Unable to load this visit.'));
+      .catch(() => active && setError('Unable to load this visit.'))
+      .finally(() => active && setRefreshing(false));
     return () => { active = false; };
-  }, [visitId]);
+  }, [visitId, reloadKey]);
   useEffect(() => {
     closeRef.current?.focus();
     const onKey = (event) => { if (event.key === 'Escape') onClose(); };
@@ -202,7 +206,12 @@ function VisitJourney({ visitId, onClose }) {
             <h2 id="portal-journey-title">Visit journey</h2>
             {visit && <p>{visit.domain} · {formatDateTime(visit.startedAt)}</p>}
           </div>
-          <button ref={closeRef} type="button" className="portal-button" onClick={onClose} aria-label="Close visit journey">Close</button>
+          <div className="portal-drawer-actions">
+            <button type="button" className={`portal-icon-button ${refreshing ? 'spinning' : ''}`} onClick={() => setReloadKey((key) => key + 1)} disabled={refreshing} aria-label="Refresh visit journey" title="Refresh journey">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></svg>
+            </button>
+            <button ref={closeRef} type="button" className="portal-button" onClick={onClose} aria-label="Close visit journey">Close</button>
+          </div>
         </header>
         {error && <div className="form-alert" role="alert">{error}</div>}
         {!visit && !error && <p className="portal-empty">Loading…</p>}
@@ -223,7 +232,7 @@ function VisitJourney({ visitId, onClose }) {
                   <div className="portal-journey-body">
                     <code>{page.path}</code>
                     {page.title && <span className="portal-journey-title">{page.title}</span>}
-                    <span className="portal-journey-time">{formatClock(page.viewedAt)}{page.seconds !== null ? ` · ${formatSpan(page.seconds)} on page` : ''}</span>
+                    <span className="portal-journey-time">{formatClock(page.viewedAt)}{visit.active && page.sequence === visit.pages.length ? ' · viewing now' : page.seconds !== null ? ` · ${formatSpan(page.seconds)} on page` : ''}</span>
                   </div>
                 </li>
               ))}
