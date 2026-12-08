@@ -21,6 +21,10 @@ export const PORTAL_EXTRA_DOMAINS = Object.freeze(['ticketneon.com', 'deadmonvil
 // Mail domains Mosa does not want on the portal (their mailboxes stay in Mail).
 export const PORTAL_HIDDEN_DOMAINS = Object.freeze(['santasbag.ca', 'delishearsentertainment.com', 'madekunle.com']);
 
+// Domains pinned to the top of the portal list, in this order (Mosa, Dec 8).
+export const PORTAL_PINNED_DOMAINS = Object.freeze(['ticketneon.com']);
+const portalRank = (name) => { const index = PORTAL_PINNED_DOMAINS.indexOf(name); return index < 0 ? PORTAL_PINNED_DOMAINS.length : index; };
+
 export function portalDomains(domains = [], mailboxes = [], tracked = []) {
   const names = new Set([...PORTAL_EXTRA_DOMAINS, ...tracked]);
   for (const item of domains) if (item?.domain_name) names.add(String(item.domain_name).toLowerCase());
@@ -28,7 +32,7 @@ export function portalDomains(domains = [], mailboxes = [], tracked = []) {
     const name = mailbox?.domain_name || String(mailbox?.address || '').split('@')[1];
     if (name) names.add(String(name).toLowerCase());
   }
-  return [...names].filter((name) => domainPattern.test(name) && !PORTAL_HIDDEN_DOMAINS.includes(name)).sort((a, b) => domainRank(a) - domainRank(b) || a.localeCompare(b));
+  return [...names].filter((name) => domainPattern.test(name) && !PORTAL_HIDDEN_DOMAINS.includes(name)).sort((a, b) => portalRank(a) - portalRank(b) || domainRank(a) - domainRank(b) || a.localeCompare(b));
 }
 
 export function readPortalDomain(search, available) {
