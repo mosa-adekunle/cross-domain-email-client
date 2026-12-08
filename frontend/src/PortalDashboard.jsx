@@ -232,7 +232,7 @@ function OwnerLinks({ onClose }) {
   return (
     <div className="portal-owner-box" role="region" aria-label="Mark your own browsers">
       <div className="portal-card-head"><strong>Mark your own browsers</strong><button type="button" className="portal-button" onClick={onClose}>Done</button></div>
-      <p>Open the link once in every browser you use (phone, Firefox, Chrome…). Visits from those browsers are then tagged <span className="portal-visitor-chip owner static">You</span>, including earlier visits with the same visitor id. Keep these links private: anyone who opens one is counted as you.</p>
+      <p>Open the link once in every browser you use (phone, Firefox, Chrome…). Visits from those browsers are then tagged <span className="portal-visitor-chip owner static">You</span>, including earlier visits with the same visitor id. The site shows a short confirmation when it worked; then refresh this page. Keep these links private: anyone who opens one is counted as you.</p>
       {!links && <p className="portal-empty">Loading…</p>}
       {loadError && <div className="form-alert error" role="alert">{loadError}</div>}
       {links && !links.length && !loadError && <p className="portal-empty">No tracked sites are configured (ANALYTICS_DOMAINS is empty).</p>}

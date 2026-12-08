@@ -26,7 +26,8 @@ First-party, cookie-less visit journeys for the owner's own sites, shown on
   The portal shows its first 6 characters (e.g. `#a3f9c2`). Visits before 2026-12-08 have none.
   `visitor_hash` (daily-rotating) is kept for older rows.
 - "This is me": the portal's private link `https://<site>/#mn-owner=<token>` stores the token in that browser's
-  localStorage; its visits (and earlier visits with the same visitor_id) get `is_owner`, shown as "You" and
+  localStorage and a first-party `mn_owner` cookie on the parent domain (so www and apex share it), and shows a
+  short confirmation on the site. That cookie exists only in the owner's own browsers. Its visits (and earlier visits with the same visitor_id) get `is_owner`, shown as "You" and
   hideable. `#mn-owner=off` untags a browser. Anyone with the link is counted as the owner, so keep it private.
 - Privacy policies must say repeat visits are recognised by a pseudonymous id derived from IP and browser.
 - Only the URL **path** is sent; query strings and fragments are never sent. Id-like path segments become `:id`.

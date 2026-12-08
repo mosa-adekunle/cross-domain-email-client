@@ -24,15 +24,36 @@
   window.__mnVisitTracker = true;
 
   // Private "this is me" link from the portal: #mn-owner=TOKEN (or =off).
+  // Kept in localStorage and a parent-domain cookie so www and apex share it.
+  var cookieDomain = location.hostname.replace(/^www\./, '');
+  function ownerCookie(value) {
+    var base = '; Domain=' + cookieDomain + '; Path=/; SameSite=Lax; Secure';
+    if (value === undefined) { var m = /(?:^|;\s*)mn_owner=([A-Za-z0-9]+)/.exec(document.cookie); return m ? m[1] : null; }
+    document.cookie = value ? 'mn_owner=' + value + '; Max-Age=157680000' + base : 'mn_owner=; Max-Age=0' + base;
+  }
+  function notice(text) {
+    var el = document.createElement('div');
+    el.setAttribute('role', 'status'); el.textContent = text;
+    el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;background:#0b1f33;color:#fff;padding:12px 18px;border-radius:12px;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25);max-width:90vw;text-align:center';
+    var attach = function () { document.body.appendChild(el); setTimeout(function () { el.remove(); }, 6000); };
+    if (document.body) attach(); else addEventListener('DOMContentLoaded', attach, { once: true });
+  }
   var owner = null;
   try {
     var ownerMatch = /(?:^#|&)mn-owner=([A-Za-z0-9]+)/.exec(location.hash);
     if (ownerMatch) {
-      if (ownerMatch[1] === 'off') localStorage.removeItem('mn_owner'); else localStorage.setItem('mn_owner', ownerMatch[1]);
       history.replaceState(history.state, '', location.pathname + location.search);
+      if (ownerMatch[1] === 'off') {
+        localStorage.removeItem('mn_owner'); ownerCookie(null);
+        notice('This browser is no longer marked as you in Made North analytics.');
+      } else {
+        localStorage.setItem('mn_owner', ownerMatch[1]); ownerCookie(ownerMatch[1]);
+        notice('Done: visits from this browser are now marked as "You" in your Made North portal.');
+      }
     }
-    owner = localStorage.getItem('mn_owner');
-  } catch (e) { /* storage unavailable */ }
+    owner = (ownerMatch && ownerMatch[1] === 'off') ? null : (localStorage.getItem('mn_owner') || ownerCookie());
+    if (owner) { localStorage.setItem('mn_owner', owner); if (!ownerCookie()) ownerCookie(owner); }
+  } catch (e) { owner = ownerCookie(); }
   var currentPath = null;
   var visibleSince = document.visibilityState === 'visible' ? Date.now() : 0;
   var engagedMs = 0;
