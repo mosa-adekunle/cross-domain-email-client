@@ -1320,3 +1320,32 @@ select:not([multiple]):not([size]) {
 .portal-sort-arrow { font-size: 10px; color: #a7b0bd; }
 .portal-sortable.sorted button { color: var(--portal-ink); }
 .portal-sortable.sorted .portal-sort-arrow { color: var(--portal-bar); }
+
+/* Site health badge beside "Live data · Refresh" (portal header). */
+.portal-heading-actions { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.portal-health-wrap { position: relative; }
+.portal-health-badge { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #e1e6ee; background: #fff; color: #263344; border-radius: 99px; padding: 5px 13px 5px 11px; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.portal-health-badge:hover { background: #f7f9fc; }
+.portal-health-label { display: inline-flex; align-items: baseline; gap: 6px; }
+.portal-health-kicker { color: #7a8696; font-weight: 600; }
+.portal-health-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #9aa5b4; }
+.health-up .portal-health-dot { background: #16a36b; box-shadow: 0 0 0 3px rgba(22, 163, 107, .16); }
+.health-slow .portal-health-dot { background: #e19a00; box-shadow: 0 0 0 3px rgba(225, 154, 0, .18); }
+.health-down .portal-health-dot { background: #d93025; box-shadow: 0 0 0 3px rgba(217, 48, 37, .18); }
+.portal-health-badge.health-down { border-color: #f3c2bd; color: #a8261c; }
+.portal-health-badge.health-slow { border-color: #f1dca6; color: #8a5a00; }
+.portal-health-pop { position: absolute; right: 0; top: calc(100% + 8px); width: min(440px, 86vw); background: #fff; border: 1px solid #e1e6ee; border-radius: 14px; box-shadow: 0 12px 32px rgba(7, 22, 46, .16); padding: 12px 14px; color: #263344; z-index: 20; }
+.portal-health-pop-head { font-size: 13px; font-weight: 750; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.portal-health-pop-head span { color: #7a8696; font-size: 11px; font-weight: 600; }
+.portal-health-pop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.portal-health-pop li { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "dot site time" "dot meta time"; column-gap: 10px; align-items: center; padding: 7px 4px; border-top: 1px solid #f0f2f6; font-size: 12px; }
+.portal-health-pop li:first-child { border-top: 0; }
+.portal-health-pop li .portal-health-dot { grid-area: dot; }
+.portal-health-site { grid-area: site; font-weight: 700; }
+.portal-health-meta { grid-area: meta; color: #526174; display: flex; flex-direction: column; }
+.portal-health-meta em { color: #a8261c; font-style: normal; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.portal-health-time { grid-area: time; color: #7a8696; font-size: 11px; white-space: nowrap; }
+@media (max-width: 720px) { .portal-health-kicker { display: none; } }
+/* Let the health popover escape the header; keep the wave inside the rounded corner. */
+.portal-heading { overflow: visible; }
+.portal-heading-wave { clip-path: inset(0 round 0 14px 14px 0); }

@@ -1,0 +1,15 @@
+/* Select caret layout for setup forms and email composer.
+   Works as a standalone style overlay, independent of the Vite JS bundle. */
+select:not([multiple]):not([size]) {
+  box-sizing: border-box;
+  min-width: 0;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  padding-inline-end: 40px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m3 6 5 5 5-5' stroke='%23405b80' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 16px 16px !important;
+  text-overflow: ellipsis;
+}
+[dir="rtl"] select:not([multiple]):not([size]) { background-position: left 12px center !important; }

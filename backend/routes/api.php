@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AnalyticsCollectController;
 use App\Http\Controllers\AnalyticsReportController;
+use App\Http\Controllers\SiteHealthController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MailSetupController;
 use App\Http\Controllers\MessageListController;
@@ -56,6 +57,7 @@ Route::middleware('web')->group(function (): void {
         Route::get('/analytics/summary', [AnalyticsReportController::class, 'summary']);
         Route::get('/analytics/visits', [AnalyticsReportController::class, 'visits']);
         Route::get('/analytics/owner-links', [AnalyticsReportController::class, 'ownerLinks']);
+        Route::get('/site-health', [SiteHealthController::class, 'index']);
         Route::get('/analytics/visits/{publicId}', [AnalyticsReportController::class, 'show'])->whereUuid('publicId');
         Route::get('/outbound/status', [OutboundMailController::class, 'status']);
         Route::post('/drafts', [OutboundMailController::class, 'createDraft'])->middleware('throttle:60,1');

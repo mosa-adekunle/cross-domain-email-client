@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         App\Console\Commands\AuthorizeOutboundMailboxes::class,
         App\Console\Commands\ProvisionCatchallMailboxes::class,
         App\Console\Commands\PruneAnalytics::class,
+        App\Console\Commands\CheckSiteHealth::class,
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         // Browser-based authentication uses database sessions and CSRF checks.

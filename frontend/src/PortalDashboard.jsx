@@ -6,6 +6,7 @@ import {
 } from './portalData.js';
 import { portalPageTitle, portalTheme, portalThemeStyle } from './portalThemes.js';
 import { MADE_NORTH_LOGO, brandAsset } from './brandAssets.js';
+import { HEALTH_POLL_MS, formatMs, formatPolled, healthBadge } from './siteHealth.js';
 
 async function api(path) {
   const response = await fetch(`/api${path}`, { cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' } });
@@ -463,6 +464,62 @@ function VisitJourney({ visitId, onClose, onVisitor }) {
   );
 }
 
+// Latest uptime check next to "Live data · Refresh". Polls the API every minute;
+// for All domains it opens a per-site list.
+function SiteHealthBadge({ domain, refreshKey, onExpired }) {
+  const [health, setHealth] = useState(null);
+  const [open, setOpen] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+  const wrapRef = useRef(null);
+  useEffect(() => {
+    let active = true;
+    const load = () => api('/site-health')
+      .then((body) => { if (active) { setHealth(body); setNow(new Date()); } })
+      .catch((err) => { if (active && err.status === 401) onExpired(); });
+    load();
+    const timer = setInterval(load, HEALTH_POLL_MS);
+    return () => { active = false; clearInterval(timer); };
+  }, [refreshKey, onExpired]);
+  useEffect(() => { setOpen(false); }, [domain]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (event) => { if (!wrapRef.current?.contains(event.target)) setOpen(false); };
+    const esc = (event) => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const badge = healthBadge(health, domain, now);
+  if (!badge) return null;
+  const tz = health.timezone;
+  return (
+    <div className="portal-health-wrap" ref={wrapRef}>
+      <button type="button" className={`portal-health-badge health-${badge.status}`} title={badge.title} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span className="portal-health-dot" aria-hidden="true" />
+        <span className="portal-health-label"><span className="portal-health-kicker">Site health</span>{badge.label}</span>
+      </button>
+      {open && badge.sites && (
+        <div className="portal-health-pop" role="dialog" aria-label="Site health">
+          <div className="portal-health-pop-head">Site health <span>slow over {formatMs(health.slow_ms)} · checked every 5 min</span></div>
+          <ul>
+            {badge.sites.map((site) => (
+              <li key={site.domain} className={`health-${site.status || 'unknown'}`}>
+                <span className="portal-health-dot" aria-hidden="true" />
+                <span className="portal-health-site">{site.domain}</span>
+                <span className="portal-health-meta">
+                  {site.status ? <>{site.status === 'up' ? 'Up' : site.status === 'slow' ? 'Slow' : 'Down'}{site.http_status ? ` · HTTP ${site.http_status}` : site.status === 'down' ? ' · no response' : ''}{site.response_ms != null ? ` · ${formatMs(site.response_ms)}` : ''}</> : 'Not checked yet'}
+                  {site.error && !site.http_status && <em>{site.error}</em>}
+                </span>
+                <span className="portal-health-time">{formatPolled(site.checked_at, now, tz)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PortalDashboard({ user, onLogout, signingOut, onExpired }) {
   const [domains, setDomains] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -603,9 +660,12 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
                 <p>{live ? 'Website analytics' : 'Visitors and events'} · Last {RANGE_DAYS} days</p>
               </div>
             </div>
-            {summary && (live
-              ? <button type="button" className="portal-live-badge" title="Real visits recorded by the tracker. Click to refresh." onClick={() => setRefreshKey((key) => key + 1)}><Icon name="refresh" size={16} />Live data · Refresh</button>
-              : <span className="portal-sample-badge" title="Analytics collection is not connected yet">Sample data</span>)}
+            <div className="portal-heading-actions">
+              <SiteHealthBadge domain={selected} refreshKey={refreshKey} onExpired={onExpired} />
+              {summary && (live
+                ? <button type="button" className="portal-live-badge" title="Real visits recorded by the tracker. Click to refresh." onClick={() => setRefreshKey((key) => key + 1)}><Icon name="refresh" size={16} />Live data · Refresh</button>
+                : <span className="portal-sample-badge" title="Analytics collection is not connected yet">Sample data</span>)}
+            </div>
           </div>
           {summary && !live && (
             <p className="portal-notice" role="note">

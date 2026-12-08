@@ -25,7 +25,7 @@ services:
       context: .
       dockerfile: docker/api/Dockerfile
     restart: unless-stopped
-    environment:
+    environment: &api-environment
       APP_NAME: Cross Domain Email Client
       APP_ENV: production
       APP_DEBUG: "false"
@@ -65,10 +65,35 @@ services:
       WEBSITE_CONTACT_BRIDGE_SECRET: ${WEBSITE_CONTACT_BRIDGE_SECRET:-}
       ANALYTICS_DOMAINS: ${ANALYTICS_DOMAINS:-receiptboss.ca,madenorth.dev,deadmonville.com,ticketneon.com,davincicanvas.madenorth.dev}
       ANALYTICS_RELAY_KEY: ${ANALYTICS_RELAY_KEY:-}
+      # Site health monitoring (docs/site-health.md). Set SITE_HEALTH_ALERT_TO in .env.
+      SITE_HEALTH_DOMAINS: ${SITE_HEALTH_DOMAINS:-ticketneon.com,receiptboss.ca,madenorth.dev,davincicanvas.madenorth.dev,deadmonville.com}
+      SITE_HEALTH_ALERT_TO: ${SITE_HEALTH_ALERT_TO:-}
+      SITE_HEALTH_ALERT_FROM: ${SITE_HEALTH_ALERT_FROM:-}
+      SITE_HEALTH_SLOW_MS: ${SITE_HEALTH_SLOW_MS:-3000}
+      SITE_HEALTH_TIMEOUT: ${SITE_HEALTH_TIMEOUT:-15}
+      SITE_HEALTH_ALERT_AFTER: ${SITE_HEALTH_ALERT_AFTER:-2}
+      SITE_HEALTH_CRON: ${SITE_HEALTH_CRON:-*/5 * * * *}
     depends_on:
       db:
         condition: service_healthy
     mem_limit: 768m
+    networks:
+      - internal
+
+  # Laravel scheduler: runs `site-health:check` every 5 minutes (routes/console.php).
+  # Same image and environment as the API; no ports.
+  scheduler:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    restart: unless-stopped
+    user: www-data
+    command: ["php", "artisan", "schedule:work"]
+    environment: *api-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 256m
     networks:
       - internal
 

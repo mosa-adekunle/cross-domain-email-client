@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="1014" viewBox="43 120 1170 1014" role="img" aria-label="Ticket Neon icon for light backgrounds">
+  <defs>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="400" y1="270" x2="650" y2="940">
+      <stop offset="0" stop-color="#ffb2e8"/>
+      <stop offset=".29" stop-color="#ff63d7"/>
+      <stop offset=".62" stop-color="#fa0bdc"/>
+      <stop offset="1" stop-color="#ee00ea"/>
+    </linearGradient>
+    <linearGradient id="body" gradientUnits="userSpaceOnUse" x1="435" y1="275" x2="740" y2="990">
+      <stop offset="0" stop-color="#530650"/>
+      <stop offset=".46" stop-color="#260638"/>
+      <stop offset=".76" stop-color="#20052f"/>
+      <stop offset="1" stop-color="#510052"/>
+    </linearGradient>
+    <radialGradient id="sheen" cx=".53" cy=".08" r=".85" gradientTransform="translate(0 .01) scale(1 .8)">
+      <stop offset="0" stop-color="#d321bf" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#d321bf" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="star" gradientUnits="userSpaceOnUse" x1="638" y1="480" x2="733" y2="745">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset=".43" stop-color="#ffedff"/>
+      <stop offset="1" stop-color="#f68df4"/>
+    </linearGradient>
+    <path id="outer" d="M 112 470 L 927 135 C 970 117 1004 125 1023 169 L 1091 344 Q 1104 370 1074 382 C 1012 400 976 460 1000 517 C 1020 565 1071 581 1118 563 Q 1142 553 1152 580 L 1198 694 C 1216 738 1200 769 1162 785 L 323 1118 C 280 1135 243 1125 223 1091 L 163 937 Q 150 909 178 898 C 237 878 263 821 240 770 C 218 721 168 702 125 716 Q 106 723 97 701 L 56 588 C 35 533 65 490 112 470 Z"/>
+    <path id="inner" d="M 145 532 L 924 215 Q 950 204 962 234 L 1006 339 C 923 380 891 467 926 546 C 956 617 1024 652 1093 634 L 1119 704 Q 1129 727 1104 738 L 326 1040 Q 294 1053 281 1025 L 245 935 C 314 892 337 813 304 738 C 276 671 216 633 155 650 L 127 575 Q 115 547 145 532 Z"/>
+  </defs>
+  <use href="#outer" fill="url(#rim)" stroke="#800b79" stroke-width="8" stroke-linejoin="round"/>
+  <use href="#outer" fill="none" stroke="#ffb6ec" stroke-opacity=".58" stroke-width="2.2"/>
+  <use href="#inner" fill="url(#body)" stroke="#810c7e" stroke-width="9" stroke-linejoin="round"/>
+  <use href="#inner" fill="url(#sheen)"/>
+  <path d="M352 480 L369 526 M393 588 L410 633 M434 696 L451 741 M475 804 L492 848 M516 906 L527 936" fill="none" stroke="#fffaff" stroke-width="36" stroke-linecap="round"/>
+  <path d="M649 477 L714 543 L803 515 L760 598 L809 678 L713 662 L643 734 L638 641 L553 599 L644 565 Z" fill="url(#star)" stroke="url(#star)" stroke-width="7" stroke-linejoin="round"/>
+</svg>
