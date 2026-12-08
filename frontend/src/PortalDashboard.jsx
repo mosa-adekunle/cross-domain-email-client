@@ -220,8 +220,11 @@ function visitorSummary(visit) {
 function OwnerLinks({ onClose }) {
   const [links, setLinks] = useState(null);
   const [copied, setCopied] = useState('');
+  const [loadError, setLoadError] = useState('');
   useEffect(() => {
-    api('/analytics/owner-links').then((body) => setLinks(body.links)).catch(() => setLinks([]));
+    api('/analytics/owner-links')
+      .then((body) => setLinks(body.links || []))
+      .catch((err) => { setLinks([]); setLoadError(err.status === 404 ? 'The server is running an older API without owner links. Rebuild the api container and try again.' : `Could not load your links (${err.message}).`); });
   }, []);
   const copy = (url) => {
     navigator.clipboard?.writeText(url).then(() => { setCopied(url); setTimeout(() => setCopied(''), 1500); }).catch(() => {});
@@ -231,6 +234,8 @@ function OwnerLinks({ onClose }) {
       <div className="portal-card-head"><strong>Mark your own browsers</strong><button type="button" className="portal-button" onClick={onClose}>Done</button></div>
       <p>Open the link once in every browser you use (phone, Firefox, Chrome…). Visits from those browsers are then tagged <span className="portal-visitor-chip owner static">You</span>, including earlier visits with the same visitor id. Keep these links private: anyone who opens one is counted as you.</p>
       {!links && <p className="portal-empty">Loading…</p>}
+      {loadError && <div className="form-alert error" role="alert">{loadError}</div>}
+      {links && !links.length && !loadError && <p className="portal-empty">No tracked sites are configured (ANALYTICS_DOMAINS is empty).</p>}
       {links?.map((link) => (
         <div key={link.domain} className="portal-owner-link">
           <code title={link.url}>{link.domain}</code>
