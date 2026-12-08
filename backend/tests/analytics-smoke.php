@@ -28,4 +28,11 @@ $assert(C::device($iphone, 390) === 'mobile' && C::browser($iphone) === 'Safari'
 $a = C::visitorHash('k', '2026-12-07', 'receiptboss.ca', '1.2.3.4', $chrome);
 $assert($a !== C::visitorHash('k', '2026-12-08', 'receiptboss.ca', '1.2.3.4', $chrome), 'hash rotates daily');
 $assert(! str_contains($a, '1.2.3.4') && strlen($a) === 64, 'hash hides IP');
+$id = C::visitorId('k', 'receiptboss.ca', '1.2.3.4', $chrome);
+$assert($id === C::visitorId('k', 'receiptboss.ca', '1.2.3.4', $chrome) && strlen($id) === 64, 'visitor id is stable');
+$assert($id !== C::visitorId('k', 'receiptboss.ca', '1.2.3.5', $chrome), 'visitor id differs per network');
+$assert(! str_contains($id, '1.2.3.4'), 'visitor id hides IP');
+$token = C::ownerToken('k', 'receiptboss.ca');
+$assert(C::isOwnerToken($token, 'k', 'receiptboss.ca'), 'owner token accepted');
+$assert(! C::isOwnerToken($token, 'k', 'ticketneon.com') && ! C::isOwnerToken('x', 'k', 'receiptboss.ca') && ! C::isOwnerToken(null, 'k', 'receiptboss.ca'), 'wrong owner token rejected');
 echo "Visit analytics classifier smoke checks passed.\n";

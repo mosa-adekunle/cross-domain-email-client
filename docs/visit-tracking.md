@@ -19,8 +19,16 @@ First-party, cookie-less visit journeys for the owner's own sites, shown on
 - 120 requests/minute per visitor (keyed on a hash of `CF-Connecting-IP`, since REMOTE_ADDR is the shared gateway).
 
 ## Privacy
-- No cookies, no raw IP address, no account ids. `visitor_hash` = SHA-256 of IP + user agent + domain with a
-  salt that rotates daily, so a person cannot be followed across days.
+- No cookies, no raw IP address, no account ids.
+- `visitor_id` (added 2026-12-08, owner decision: does NOT reset daily) = HMAC-SHA256 of domain + IP + user agent
+  with a fixed secret (`ANALYTICS_VISITOR_SECRET`, falls back to APP_KEY). It is a persistent pseudonymous id:
+  it recognises repeat visits from the same browser on the same network; a new network or browser gives a new id.
+  The portal shows its first 6 characters (e.g. `#a3f9c2`). Visits before 2026-12-08 have none.
+  `visitor_hash` (daily-rotating) is kept for older rows.
+- "This is me": the portal's private link `https://<site>/#mn-owner=<token>` stores the token in that browser's
+  localStorage; its visits (and earlier visits with the same visitor_id) get `is_owner`, shown as "You" and
+  hideable. `#mn-owner=off` untags a browser. Anyone with the link is counted as the owner, so keep it private.
+- Privacy policies must say repeat visits are recognised by a pseudonymous id derived from IP and browser.
 - Only the URL **path** is sent; query strings and fragments are never sent. Id-like path segments become `:id`.
 - Referrer is reduced to its host. Country comes from Cloudflare's `CF-IPCountry` header.
 - Do Not Track / Global Privacy Control are NOT honoured (owner decision 2026-12-07): every real visit counts.

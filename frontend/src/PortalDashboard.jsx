@@ -117,42 +117,110 @@ function visitWhere(visit) {
   return [visit.country ? countryName(visit.country) : null, visit.device, visit.browser && visit.os ? `${visit.browser} on ${visit.os}` : visit.browser].filter(Boolean).join(' · ');
 }
 
+function ordinal(n) {
+  const rem = n % 100;
+  const suffix = rem >= 11 && rem <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+  return `${n}${suffix}`;
+}
+
+// Pseudonymous visitor label, e.g. "#a3f9c2". Same browser + network = same label.
+function VisitorChip({ visit, onSelect }) {
+  if (visit.isOwner) {
+    return <button type="button" className="portal-visitor-chip owner" onClick={onSelect ? (event) => { event.stopPropagation(); onSelect(visit.visitor); } : undefined} disabled={!onSelect || !visit.visitor} title="Your own browser">You</button>;
+  }
+  if (!visit.visitor) return <span className="portal-muted" title="Recorded before visitor ids were added">n/a</span>;
+  const hue = parseInt(visit.visitor.slice(0, 2), 16) * 360 / 256;
+  return (
+    <button type="button" className="portal-visitor-chip" style={{ '--chip-hue': hue }} disabled={!onSelect} title={`Anonymous visitor ${visit.visitor}. Click to see all their visits.`}
+      onClick={onSelect ? (event) => { event.stopPropagation(); onSelect(visit.visitor); } : undefined}>
+      #{visit.visitor.slice(0, 6)}
+    </button>
+  );
+}
+
+function visitorSummary(visit) {
+  if (!visit.visitor) return null;
+  const count = visit.visitorVisits > 1 ? `${ordinal(visit.visitNumber || 1)} of ${visit.visitorVisits} visits` : 'First visit';
+  return count;
+}
+
+function OwnerLinks({ onClose }) {
+  const [links, setLinks] = useState(null);
+  const [copied, setCopied] = useState('');
+  useEffect(() => {
+    api('/analytics/owner-links').then((body) => setLinks(body.links)).catch(() => setLinks([]));
+  }, []);
+  const copy = (url) => {
+    navigator.clipboard?.writeText(url).then(() => { setCopied(url); setTimeout(() => setCopied(''), 1500); }).catch(() => {});
+  };
+  return (
+    <div className="portal-owner-box" role="region" aria-label="Mark your own browsers">
+      <div className="portal-card-head"><strong>Mark your own browsers</strong><button type="button" className="portal-button" onClick={onClose}>Done</button></div>
+      <p>Open the link once in every browser you use (phone, Firefox, Chrome…). Visits from those browsers are then tagged <span className="portal-visitor-chip owner static">You</span>, including earlier visits with the same visitor id. Keep these links private: anyone who opens one is counted as you.</p>
+      {!links && <p className="portal-empty">Loading…</p>}
+      {links?.map((link) => (
+        <div key={link.domain} className="portal-owner-link">
+          <code title={link.url}>{link.domain}</code>
+          <a className="portal-button" href={link.url} target="_blank" rel="noreferrer">Open in this browser</a>
+          <button type="button" className="portal-button" onClick={() => copy(link.url)}>{copied === link.url ? 'Copied' : 'Copy link'}</button>
+          <a className="portal-owner-forget" href={link.forgetUrl} target="_blank" rel="noreferrer" title="Open in a browser to stop tagging it as you">Untag</a>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function LeftCell({ visit }) {
   if (visit.active) return <span className="portal-live-dot">On site now</span>;
   return <span title={visit.leftAtSource === 'estimated' ? 'Estimated from the last activity signal' : 'Reported by the browser'}>{formatDateTime(visit.leftAt)}{visit.leftAtSource === 'estimated' ? ' (approx.)' : ''}</span>;
 }
 
-function VisitsPanel({ domain, showDomain, onOpen, refreshKey }) {
+function VisitsPanel({ domain, showDomain, onOpen, refreshKey, hideOwn, onHideOwn, visitor, onVisitor }) {
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  useEffect(() => { setPage(1); }, [domain]);
+  const [ownerOpen, setOwnerOpen] = useState(false);
+  useEffect(() => { setPage(1); }, [domain, hideOwn, visitor]);
   useEffect(() => {
     let active = true;
     setError('');
     const query = new URLSearchParams({ page: String(page), per_page: String(VISITS_PER_PAGE) });
     if (domain) query.set('domain', domain);
+    if (hideOwn) query.set('hide_owner', '1');
+    if (visitor) query.set('visitor', visitor);
     api(`/analytics/visits?${query}`)
       .then((body) => active && setData(body))
       .catch(() => active && setError('Unable to load visits.'));
     return () => { active = false; };
-  }, [domain, page, refreshKey]);
+  }, [domain, page, refreshKey, hideOwn, visitor]);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.perPage)) : 1;
   return (
     <section className="panel portal-card">
       <div className="portal-card-head">
         <h2>Visits</h2>
-        <span className="portal-card-hint">{data ? `${number.format(data.total)} recorded · newest first · times in ${browserTimeZone}` : 'Loading…'}</span>
+        <div className="portal-visits-tools">
+          <label className="portal-check"><input type="checkbox" checked={hideOwn} onChange={(event) => onHideOwn(event.target.checked)} /> Hide my visits</label>
+          <button type="button" className="portal-button" onClick={() => setOwnerOpen((open) => !open)} aria-expanded={ownerOpen}>This is me…</button>
+        </div>
       </div>
+      <p className="portal-card-hint portal-visits-meta">{data ? `${number.format(data.total)} recorded · newest first · times in ${browserTimeZone}` : 'Loading…'}</p>
+      {ownerOpen && <OwnerLinks onClose={() => setOwnerOpen(false)} />}
+      {visitor && (
+        <div className="portal-filter-pill" role="status">
+          Showing visits by anonymous visitor <strong>#{visitor.slice(0, 6)}</strong>
+          <button type="button" className="portal-button" onClick={() => onVisitor('')}>Show everyone</button>
+        </div>
+      )}
       {error && <div className="form-alert" role="alert">{error}</div>}
       {data && !data.visits.length && <p className="portal-empty">No visits recorded yet. They appear here as soon as someone opens the site.</p>}
       {data && data.visits.length > 0 && (
         <table className="portal-table portal-visits">
-          <thead><tr><th scope="col">Arrived</th>{showDomain && <th scope="col">Domain</th>}<th scope="col">Journey</th><th scope="col">Pages</th><th scope="col">Time on site</th><th scope="col">Left</th><th scope="col">From</th></tr></thead>
+          <thead><tr><th scope="col">Arrived</th><th scope="col">Visitor</th>{showDomain && <th scope="col">Domain</th>}<th scope="col">Journey</th><th scope="col">Pages</th><th scope="col">Time on site</th><th scope="col">Left</th><th scope="col">From</th></tr></thead>
           <tbody>
             {data.visits.map((visit) => (
-              <tr key={visit.id} className="portal-visit-row" onClick={() => onOpen(visit.id)}>
+              <tr key={visit.id} className={`portal-visit-row ${visit.isOwner ? 'is-owner' : ''}`} onClick={() => onOpen(visit.id)}>
                 <td><button type="button" className="portal-visit-open" onClick={(event) => { event.stopPropagation(); onOpen(visit.id); }}>{formatDateTime(visit.startedAt)}</button></td>
+                <td className="portal-visitor-cell"><VisitorChip visit={visit} onSelect={visit.visitor ? onVisitor : undefined} />{visit.visitorVisits > 1 && <span className="portal-muted"> {ordinal(visit.visitNumber || 1)} visit</span>}</td>
                 {showDomain && <td>{visit.domain}</td>}
                 <td className="portal-visit-path" title={`${visit.entryPath} → ${visit.exitPath}`}><code>{visit.entryPath}</code>{visit.pageCount > 1 && <> … <code>{visit.exitPath}</code></>}</td>
                 <td>{number.format(visit.pageCount)}</td>
@@ -175,7 +243,7 @@ function VisitsPanel({ domain, showDomain, onOpen, refreshKey }) {
   );
 }
 
-function VisitJourney({ visitId, onClose }) {
+function VisitJourney({ visitId, onClose, onVisitor }) {
   const [visit, setVisit] = useState(null);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -223,7 +291,12 @@ function VisitJourney({ visitId, onClose }) {
               <div><dt>Time on site</dt><dd>{formatSpan(visit.durationSeconds)}</dd></div>
               <div><dt>Pages viewed</dt><dd>{visit.pageCount}</dd></div>
               <div><dt>Came from</dt><dd>{visit.referrer}{visit.utm?.source ? ` (utm: ${[visit.utm.source, visit.utm.medium, visit.utm.campaign].filter(Boolean).join(' / ')})` : ''}</dd></div>
-              <div><dt>Visitor</dt><dd>{visitWhere(visit) || 'Unknown'}</dd></div>
+              <div><dt>Device</dt><dd>{visitWhere(visit) || 'Unknown'}</dd></div>
+              <div className="portal-visit-fact-wide"><dt>Visitor</dt><dd className="portal-visitor-line">
+                <VisitorChip visit={visit} />
+                {visit.visitor && <span>{visit.isOwner ? 'Your browser · ' : ''}{visitorSummary(visit)}</span>}
+                {visit.visitor && visit.visitorVisits > 1 && <button type="button" className="portal-button" onClick={() => { onVisitor(visit.visitor); onClose(); }}>See all their visits</button>}
+              </dd></div>
             </dl>
             <ol className="portal-journey">
               {visit.pages.map((page) => (
@@ -261,6 +334,13 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
   const [summary, setSummary] = useState(null);
   const [openVisit, setOpenVisit] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [visitorFilter, setVisitorFilter] = useState('');
+  const [hideOwn, setHideOwn] = useState(() => { try { return localStorage.getItem('portal_hide_own') === '1'; } catch { return false; } });
+  const changeHideOwn = useCallback((value) => {
+    setHideOwn(value);
+    try { localStorage.setItem('portal_hide_own', value ? '1' : '0'); } catch { /* ignore */ }
+  }, []);
+  useEffect(() => { setVisitorFilter(''); }, [selected]);
 
   useEffect(() => {
     let active = true;
@@ -305,6 +385,7 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
     setSummary(null);
     const query = new URLSearchParams({ days: String(RANGE_DAYS), tz: browserTimeZone });
     if (selected) query.set('domain', selected);
+    if (hideOwn) query.set('hide_owner', '1');
     api(`/analytics/summary?${query}`)
       .then((body) => active && setSummary(body))
       .catch((err) => {
@@ -313,7 +394,7 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
         setSummary({ tracked: false, failed: true });
       });
     return () => { active = false; };
-  }, [selected, refreshKey, onExpired]);
+  }, [selected, refreshKey, onExpired, hideOwn]);
 
   const closeVisit = useCallback(() => setOpenVisit(null), []);
   const trackedDomains = summary?.tracked_domains || [];
@@ -385,7 +466,7 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
           {metrics && (
             <div className="portal-stats">
               {live ? <>
-                <StatTile label="Visitors" value={number.format(metrics.totals.visitors)} hint="Unique, counted per day" />
+                <StatTile label="Visitors" value={number.format(metrics.totals.visitors)} hint={hideOwn ? 'Unique · your visits hidden' : 'Unique anonymous visitors'} />
                 <StatTile label="Visits" value={number.format(metrics.totals.visits)} hint={`${Math.round((metrics.totals.bounceRate || 0) * 100)}% viewed one page`} />
                 <StatTile label="Page views" value={number.format(metrics.totals.pageViews)} hint="All pages" />
                 <StatTile label="Avg. visit" value={formatDuration(metrics.totals.avgSessionSeconds)} hint="Time on site" />
@@ -431,7 +512,7 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
             </section>
           )}
 
-          {live && <VisitsPanel domain={selected} showDomain={!selected} onOpen={setOpenVisit} refreshKey={refreshKey} />}
+          {live && <VisitsPanel domain={selected} showDomain={!selected} onOpen={setOpenVisit} refreshKey={refreshKey} hideOwn={hideOwn} onHideOwn={changeHideOwn} visitor={visitorFilter} onVisitor={setVisitorFilter} />}
 
           {metrics && live && (
             <div className="portal-grid-2">
@@ -471,7 +552,7 @@ export default function PortalDashboard({ user, onLogout, signingOut, onExpired 
             </>
           )}
         </main>
-        {openVisit && <VisitJourney visitId={openVisit} onClose={closeVisit} />}
+        {openVisit && <VisitJourney visitId={openVisit} onClose={closeVisit} onVisitor={setVisitorFilter} />}
       </div>
     </div>
   );

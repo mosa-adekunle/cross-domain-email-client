@@ -55,6 +55,7 @@ Route::middleware('web')->group(function (): void {
         Route::delete('/mail-protection/rules/{id}', [MailProtectionController::class, 'removeRule'])->whereNumber('id');
         Route::get('/analytics/summary', [AnalyticsReportController::class, 'summary']);
         Route::get('/analytics/visits', [AnalyticsReportController::class, 'visits']);
+        Route::get('/analytics/owner-links', [AnalyticsReportController::class, 'ownerLinks']);
         Route::get('/analytics/visits/{publicId}', [AnalyticsReportController::class, 'show'])->whereUuid('publicId');
         Route::get('/outbound/status', [OutboundMailController::class, 'status']);
         Route::post('/drafts', [OutboundMailController::class, 'createDraft'])->middleware('throttle:60,1');

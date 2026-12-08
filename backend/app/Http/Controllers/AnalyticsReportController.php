@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Analytics\VisitClassifier as Classifier;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,14 +25,18 @@ final class AnalyticsReportController
         }
         $since = Carbon::now($tz)->startOfDay()->subDays($days - 1);
         $sinceUtc = $since->copy()->utc();
-        $visits = fn (): Builder => DB::table('analytics_visits')->whereIn('domain', $domains)->where('started_at', '>=', $sinceUtc);
+        $hideOwner = $request->boolean('hide_owner');
+        $visits = fn (): Builder => DB::table('analytics_visits')->whereIn('domain', $domains)->where('started_at', '>=', $sinceUtc)
+            ->when($hideOwner, fn ($q) => $q->where('is_owner', false));
         $pages = fn (): Builder => DB::table('analytics_page_views as p')->join('analytics_visits as v', 'v.id', '=', 'p.visit_id')
-            ->whereIn('v.domain', $domains)->where('v.started_at', '>=', $sinceUtc);
+            ->whereIn('v.domain', $domains)->where('v.started_at', '>=', $sinceUtc)
+            ->when($hideOwner, fn ($q) => $q->where('v.is_owner', false));
 
-        $totals = $visits()->selectRaw('count(*) as visits, count(distinct visitor_hash) as visitors, coalesce(sum(page_count),0) as page_views,'
+        $totals = $visits()->selectRaw('count(*) as visits, count(distinct coalesce(visitor_id, visitor_hash)) as visitors, coalesce(sum(page_count),0) as page_views,'
             .' coalesce(avg(extract(epoch from (coalesce(ended_at, last_seen_at) - started_at))),0) as avg_seconds,'
-            .' coalesce(sum(case when page_count <= 1 then 1 else 0 end),0) as bounces')->first();
-        $byDay = $visits()->selectRaw('(started_at at time zone ?)::date as day, count(*) as visits, count(distinct visitor_hash) as visitors', [$tz])
+            .' coalesce(sum(case when page_count <= 1 then 1 else 0 end),0) as bounces,'
+            .' coalesce(sum(case when is_owner then 1 else 0 end),0) as owner_visits')->first();
+        $byDay = $visits()->selectRaw('(started_at at time zone ?)::date as day, count(*) as visits, count(distinct coalesce(visitor_id, visitor_hash)) as visitors', [$tz])
             ->groupBy('day')->get()->keyBy(fn ($row) => (string) $row->day);
         $daily = [];
         for ($i = 0; $i < $days; $i++) {
@@ -54,6 +59,7 @@ final class AnalyticsReportController
                 'pageViews' => (int) $totals->page_views,
                 'avgSessionSeconds' => (int) round((float) $totals->avg_seconds),
                 'bounceRate' => $totals->visits ? round($totals->bounces / $totals->visits, 3) : 0,
+                'ownerVisits' => (int) $totals->owner_visits,
             ],
             'daily' => $daily,
             'topPages' => $rank($pages(), 'p.path'),
@@ -65,7 +71,7 @@ final class AnalyticsReportController
             'countries' => $rank($visits(), "coalesce(country, 'Unknown')"),
         ];
         if ($selected === null) {
-            $result['perDomain'] = $visits()->selectRaw('domain, count(*) as visits, count(distinct visitor_hash) as visitors, coalesce(sum(page_count),0) as page_views,'
+            $result['perDomain'] = $visits()->selectRaw('domain, count(*) as visits, count(distinct coalesce(visitor_id, visitor_hash)) as visitors, coalesce(sum(page_count),0) as page_views,'
                 .' coalesce(avg(extract(epoch from (coalesce(ended_at, last_seen_at) - started_at))),0) as avg_seconds')
                 ->groupBy('domain')->get()->map(fn ($row) => [
                     'domain' => $row->domain, 'visits' => (int) $row->visits, 'visitors' => (int) $row->visitors,
@@ -80,11 +86,15 @@ final class AnalyticsReportController
         [$domains] = $this->domains($request);
         $perPage = max(5, min(100, (int) $request->query('per_page', 25)));
         $page = max(1, (int) $request->query('page', 1));
-        $query = DB::table('analytics_visits')->whereIn('domain', $domains);
+        $visitor = strtolower((string) $request->query('visitor', ''));
+        $query = DB::table('analytics_visits')->whereIn('domain', $domains)
+            ->when($request->boolean('hide_owner'), fn ($q) => $q->where('is_owner', false))
+            ->when(preg_match('/^[0-9a-f]{8,64}$/', $visitor) === 1, fn ($q) => $q->where('visitor_id', 'like', $visitor.'%'));
         $total = (clone $query)->count();
         $rows = $query->orderByDesc('started_at')->orderByDesc('id')->offset(($page - 1) * $perPage)->limit($perPage)->get();
+        $counts = $this->visitCounts($rows);
         return $this->json([
-            'visits' => $rows->map(fn ($row) => $this->visit($row))->all(),
+            'visits' => $rows->map(fn ($row) => $this->visit($row, $counts))->all(),
             'page' => $page,
             'perPage' => $perPage,
             'total' => $total,
@@ -112,10 +122,38 @@ final class AnalyticsReportController
                 'engagedSeconds' => (int) $view->engaged_seconds,
             ];
         }
-        return $this->json(['visit' => $this->visit($row) + ['pages' => $pages]]);
+        return $this->json(['visit' => $this->visit($row, $this->visitCounts(collect([$row]))) + ['pages' => $pages]]);
     }
 
-    private function visit(object $row): array
+    /** Owner's private "this is me" links, one per tracked site. */
+    public function ownerLinks(): JsonResponse
+    {
+        $secret = AnalyticsCollectController::secret();
+        $links = array_map(fn (string $domain) => [
+            'domain' => $domain,
+            'url' => 'https://'.$domain.'/#mn-owner='.Classifier::ownerToken($secret, $domain),
+            'forgetUrl' => 'https://'.$domain.'/#mn-owner=off',
+        ], (array) config('analytics.domains', []));
+        return $this->json(['links' => $links]);
+    }
+
+    /** @return array<string, array{total: int, ordinals: array<int, int>}> visits per visitor and each visit's number */
+    private function visitCounts($rows): array
+    {
+        $ids = $rows->pluck('visitor_id')->filter()->unique()->values()->all();
+        if (! $ids) return [];
+        $all = DB::table('analytics_visits')->whereIn('visitor_id', $ids)->orderBy('started_at')->orderBy('id')->get(['id', 'visitor_id']);
+        $result = [];
+        foreach ($all as $visit) {
+            $entry = $result[$visit->visitor_id] ?? ['total' => 0, 'ordinals' => []];
+            $entry['total']++;
+            $entry['ordinals'][(int) $visit->id] = $entry['total'];
+            $result[$visit->visitor_id] = $entry;
+        }
+        return $result;
+    }
+
+    private function visit(object $row, array $counts = []): array
     {
         $started = Carbon::parse($row->started_at);
         $active = $row->ended_at === null && Carbon::parse($row->last_seen_at)->gt(now()->subSeconds(self::ACTIVE_SECONDS));
@@ -123,6 +161,11 @@ final class AnalyticsReportController
         return [
             'id' => $row->public_id,
             'domain' => $row->domain,
+            // Short pseudonymous label; null for visits recorded before 2026-12-08.
+            'visitor' => $row->visitor_id ? substr($row->visitor_id, 0, 8) : null,
+            'visitorVisits' => $row->visitor_id ? ($counts[$row->visitor_id]['total'] ?? 1) : null,
+            'visitNumber' => $row->visitor_id ? ($counts[$row->visitor_id]['ordinals'][(int) $row->id] ?? null) : null,
+            'isOwner' => (bool) $row->is_owner,
             'startedAt' => $started->toIso8601String(),
             'leftAt' => $active ? null : $left->toIso8601String(),
             // "reported" = the browser told us it left; "estimated" = last heartbeat.

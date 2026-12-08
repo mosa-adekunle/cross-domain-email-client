@@ -11,6 +11,9 @@ return [
     'visit_timeout_minutes' => (int) env('ANALYTICS_VISIT_TIMEOUT_MINUTES', 30),
     // Visits older than this are deleted by `php artisan analytics:prune`.
     'retention_days' => (int) env('ANALYTICS_RETENTION_DAYS', 395),
+    // Secret for the persistent pseudonymous visitor id and the owner ("this is
+    // me") token. Falls back to APP_KEY. Changing it starts every visitor afresh.
+    'visitor_secret' => env('ANALYTICS_VISITOR_SECRET', ''),
     // Per-client request budget for the public collection endpoint.
     'per_minute' => (int) env('ANALYTICS_PER_MINUTE', 120),
 ];

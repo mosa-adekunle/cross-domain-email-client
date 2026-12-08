@@ -104,6 +104,26 @@ final class VisitClassifier
         return hash('sha256', $salt.'|'.$domain.'|'.$ip.'|'.$ua);
     }
 
+    /**
+     * Persistent pseudonymous visitor id (does not rotate). Same browser on the
+     * same network keeps the same id; a new IP address or browser gives a new one.
+     */
+    public static function visitorId(string $secret, string $domain, string $ip, string $ua): string
+    {
+        return hash_hmac('sha256', 'analytics-visitor-id|'.$domain.'|'.$ip.'|'.$ua, $secret);
+    }
+
+    /** Token in the owner's private "this is me" link for one site. */
+    public static function ownerToken(string $secret, string $domain): string
+    {
+        return substr(hash_hmac('sha256', 'analytics-owner|'.$domain, $secret), 0, 32);
+    }
+
+    public static function isOwnerToken(mixed $token, string $secret, string $domain): bool
+    {
+        return is_string($token) && strlen($token) === 32 && hash_equals(self::ownerToken($secret, $domain), $token);
+    }
+
     public static function utm(mixed $value): ?string
     {
         if (! is_string($value)) return null;

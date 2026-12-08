@@ -1191,6 +1191,23 @@ select:not([multiple]):not([size]) {
 .portal-drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 3px solid var(--portal-accent); padding-bottom: 14px; }
 .portal-drawer-head h2 { margin: 0 0 4px; font-size: 18px; color: var(--portal-ink); }
 .portal-drawer-head p { margin: 0; color: #6b7686; font-size: 12px; }
+.portal-visits-tools { display: flex; align-items: center; gap: 12px; }
+.portal-visits-meta { margin: 0 0 10px; }
+.portal-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #30343b; cursor: pointer; }
+.portal-visitor-chip { --chip-hue: 210; display: inline-flex; align-items: center; border: 0; border-radius: 99px; padding: 3px 9px; font: 650 11px ui-monospace, SFMono-Regular, Menlo, monospace; background: hsl(var(--chip-hue) 70% 93%); color: hsl(var(--chip-hue) 60% 28%); cursor: pointer; }
+.portal-visitor-chip:disabled { cursor: default; }
+.portal-visitor-chip.owner { font-family: inherit; background: var(--portal-ink); color: #fff; }
+.portal-visitor-chip.static { padding: 1px 7px; cursor: default; }
+.portal-visitor-cell { white-space: nowrap; }
+.portal-visit-row.is-owner td { background: #fafbfd; color: #6b7686; }
+.portal-filter-pill { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; padding: 8px 12px; border-radius: 12px; background: var(--portal-tint); font-size: 12px; color: var(--portal-ink); }
+.portal-owner-box { border: 1px solid #e7ebf1; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; background: #fbfcfe; display: grid; gap: 10px; font-size: 12px; color: #30343b; }
+.portal-owner-box p { margin: 0; line-height: 1.5; }
+.portal-owner-link { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.portal-owner-link a.portal-button { text-decoration: none; }
+.portal-owner-forget { color: #8a5a27; font-size: 11px; }
+.portal-visit-fact-wide { grid-column: 1 / -1; }
+.portal-visitor-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .portal-drawer-actions { display: flex; align-items: center; gap: 8px; }
 .portal-icon-button { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 1px solid #dce3ed; border-radius: 50%; background: #fff; color: #263344; cursor: pointer; }
 .portal-icon-button:hover:not(:disabled) { background: var(--portal-tint); color: var(--portal-ink); }

@@ -23,6 +23,16 @@
   if (/^(localhost|127\.|\[::1\])/.test(location.hostname) || location.protocol !== 'https:') return;
   window.__mnVisitTracker = true;
 
+  // Private "this is me" link from the portal: #mn-owner=TOKEN (or =off).
+  var owner = null;
+  try {
+    var ownerMatch = /(?:^#|&)mn-owner=([A-Za-z0-9]+)/.exec(location.hash);
+    if (ownerMatch) {
+      if (ownerMatch[1] === 'off') localStorage.removeItem('mn_owner'); else localStorage.setItem('mn_owner', ownerMatch[1]);
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+    owner = localStorage.getItem('mn_owner');
+  } catch (e) { /* storage unavailable */ }
   var currentPath = null;
   var visibleSince = document.visibilityState === 'visible' ? Date.now() : 0;
   var engagedMs = 0;
@@ -64,6 +74,7 @@
     if (path === currentPath) return;
     var v = visit(false);
     var payload = { t: 'pageview', v: v.id, p: path, ti: document.title.slice(0, 200), w: screen.width };
+    if (owner) payload.o = owner;
     if (currentPath === null) {
       payload.r = document.referrer || '';
       var q = new URLSearchParams(location.search);

@@ -69,12 +69,18 @@ final class AnalyticsCollectController
         $country = strtoupper((string) $request->headers->get('CF-IPCountry', ''));
         $country = preg_match('/^[A-Z]{2}$/', $country) && ! in_array($country, ['XX', 'T1'], true) ? $country : null;
 
-        DB::transaction(function () use ($data, $domain, $visitId, $ua, $ip, $now, $path, $title, $width, $utm, $country): void {
+        $secret = self::secret();
+        $visitorId = Classifier::visitorId($secret, $domain, $ip, $ua);
+        $owner = Classifier::isOwnerToken($data['o'] ?? null, $secret, $domain);
+
+        DB::transaction(function () use ($data, $domain, $visitId, $ua, $ip, $now, $path, $title, $width, $utm, $country, $visitorId, $owner, $secret): void {
             DB::table('analytics_visits')->insertOrIgnore([
                 'public_id' => (string) Str::uuid(),
                 'domain' => $domain,
                 'client_visit_id' => $visitId,
-                'visitor_hash' => Classifier::visitorHash((string) config('app.key'), $now->copy()->utc()->toDateString(), $domain, $ip, $ua),
+                'visitor_hash' => Classifier::visitorHash($secret, $now->copy()->utc()->toDateString(), $domain, $ip, $ua),
+                'visitor_id' => $visitorId,
+                'is_owner' => $owner,
                 'started_at' => $now,
                 'last_seen_at' => $now,
                 'entry_path' => $path,
@@ -92,7 +98,14 @@ final class AnalyticsCollectController
                 'updated_at' => $now,
             ]);
             $visit = DB::table('analytics_visits')->where('domain', $domain)->where('client_visit_id', $visitId)->lockForUpdate()->first();
-            if (! $visit || $visit->page_count >= 500) return;
+            if (! $visit) return;
+            if ($owner) {
+                // A tagged browser also claims this visitor id's earlier visits.
+                DB::table('analytics_visits')->where('domain', $domain)->where('is_owner', false)
+                    ->where(fn ($q) => $q->where('id', $visit->id)->orWhere('visitor_id', $visitorId))
+                    ->update(['is_owner' => true]);
+            }
+            if ($visit->page_count >= 500) return;
 
             $last = DB::table('analytics_page_views')->where('visit_id', $visit->id)->orderByDesc('sequence')->first();
             // React re-renders can report the same route twice; ignore an
@@ -139,5 +152,10 @@ final class AnalyticsCollectController
                 'updated_at' => $now,
             ]);
         });
+    }
+
+    public static function secret(): string
+    {
+        return (string) (config('analytics.visitor_secret') ?: config('app.key'));
     }
 }
