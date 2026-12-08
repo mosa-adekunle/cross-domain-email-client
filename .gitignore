@@ -30,3 +30,9 @@ vendor/
 
 # ACME account material and private TLS certificates
 runtime/
+
+# Local build/install output (not tracked)
+frontend/dist/
+frontend/package-lock.json
+backend/composer.lock
+backend/bootstrap/cache/*.php
