@@ -37,3 +37,14 @@ Useful commands (prefix with the compose command for production):
 `GET /api/site-health` (admin session) returns the latest check per domain. The portal header
 shows it beside "Live data · Refresh", in America/Edmonton time, refreshed every minute; on
 All domains the badge opens a per-site list.
+
+## Daily report
+
+`php artisan site-health:digest` runs every day at `SITE_HEALTH_DIGEST_AT` (08:00) in
+`SITE_HEALTH_TIMEZONE` (America/Edmonton) and emails `SITE_HEALTH_ALERT_TO`: the latest health of
+each site, plus unique visitors, visits and page views in the last 24 hours (humans only, owner
+visits excluded, visitors counted like the portal). The total is the sum of the per-site uniques.
+Set `SITE_HEALTH_DIGEST_AT=` (empty) to turn it off.
+
+    docker compose exec api php artisan site-health:digest --dry-run   # print, no email
+    docker compose exec api php artisan site-health:digest             # send now

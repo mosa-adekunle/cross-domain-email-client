@@ -2,29 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\SiteHealth\SiteHealthMonitor;
 use App\Support\SiteHealth\SiteHealthRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 final class SiteHealthController
 {
-    public function index(): JsonResponse
+    public function index(SiteHealthMonitor $monitor): JsonResponse
     {
-        $sites = [];
-        foreach (config('site_health.domains', []) as $domain) {
-            $check = DB::table('site_health_checks')->where('domain', $domain)->orderByDesc('checked_at')->first();
-            $state = DB::table('site_health_states')->where('domain', $domain)->first();
-            $sites[] = [
-                'domain' => $domain,
-                'status' => $check->status ?? null,
-                'http_status' => isset($check->http_status) ? (int) $check->http_status : null,
-                'response_ms' => isset($check->response_ms) ? (int) $check->response_ms : null,
-                'error' => $check->error ?? null,
-                'checked_at' => isset($check->checked_at) ? Carbon::parse($check->checked_at)->toIso8601String() : null,
-                'status_since' => isset($state->status_since) ? Carbon::parse($state->status_since)->toIso8601String() : null,
-            ];
-        }
+        $sites = array_map(static function (array $site): array {
+            foreach (['checked_at', 'status_since'] as $key) {
+                $site[$key] = $site[$key] ? Carbon::parse($site[$key])->toIso8601String() : null;
+            }
+            return $site;
+        }, $monitor->latest());
         $checked = array_values(array_filter(array_column($sites, 'checked_at')));
         $statuses = array_values(array_filter(array_column($sites, 'status')));
         return response()->json([

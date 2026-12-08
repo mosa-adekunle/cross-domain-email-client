@@ -21,6 +21,8 @@ return [
     'alert_from' => (string) env('SITE_HEALTH_ALERT_FROM', ''),
     // Times in emails and the portal are shown in this zone.
     'timezone' => (string) env('SITE_HEALTH_TIMEZONE', 'America/Edmonton'),
+    // Daily status + visitors email, at this local time (HH:MM in 'timezone'). Empty disables it.
+    'digest_at' => (string) env('SITE_HEALTH_DIGEST_AT', '08:00'),
     // Individual check rows older than this are deleted after each run.
     'retention_days' => (int) env('SITE_HEALTH_RETENTION_DAYS', 30),
 ];

@@ -73,6 +73,7 @@ services:
       SITE_HEALTH_TIMEOUT: ${SITE_HEALTH_TIMEOUT:-15}
       SITE_HEALTH_ALERT_AFTER: ${SITE_HEALTH_ALERT_AFTER:-2}
       SITE_HEALTH_CRON: ${SITE_HEALTH_CRON:-*/5 * * * *}
+      SITE_HEALTH_DIGEST_AT: ${SITE_HEALTH_DIGEST_AT-08:00}
     depends_on:
       db:
         condition: service_healthy
