@@ -194,27 +194,48 @@ class OutboundMailController
             if ($outbound['bcc']) $draftMail->bcc($outbound['bcc']);
             Mail::mailer('smtp')->send($draftMail);
         } catch (Throwable $error) {
-            // After the SMTP attempt begins, an exception does NOT establish
-            // that delivery failed. SMTP may accept DATA then drop the connection.
-            // Never auto-retry an uncertain send: that could duplicate email.
-            Log::warning('SMTP delivery cannot be confirmed', [
+            $smtpCode = self::smtpReplyCode($error);
+            $detail = self::errorDetail($error);
+            Log::warning('SMTP send failed', [
                 'message_id' => $id, 'exception_type' => get_class($error),
+                'smtp_code' => $smtpCode, 'detail' => $detail,
             ]);
-            DB::transaction(function () use ($id, $outbound): void {
+            if ($smtpCode !== null) {
+                // The provider answered with a 4xx/5xx reply, which means it did
+                // NOT accept the message. Nothing was sent, so return the draft
+                // to an editable state and show the provider's reason.
+                DB::transaction(function () use ($id, $outbound, $detail): void {
+                    DB::table('mail_messages')->where('id', $id)->update([
+                        'delivery_status' => 'draft', 'internet_message_id' => null, 'updated_at' => now(),
+                    ]);
+                    DB::table('mail_delivery_attempts')->where('id', $outbound['attempt'])->update([
+                        'status' => 'rejected', 'error_summary' => $detail, 'updated_at' => now(),
+                    ]);
+                });
+                return response()->json([
+                    'id' => $id,
+                    'message' => 'The mail provider rejected this message, so it was not sent: '.$detail,
+                    'delivery_status' => 'rejected',
+                ], 422)->header('Cache-Control', 'no-store');
+            }
+            // No SMTP reply (connection dropped, timeout): delivery is uncertain.
+            // SMTP may accept DATA then drop the connection.
+            // Never auto-retry an uncertain send: that could duplicate email.
+            DB::transaction(function () use ($id, $outbound, $detail): void {
                 DB::table('mail_messages')->where('id', $id)->update([
                     'delivery_status' => 'unknown', 'updated_at' => now(),
                 ]);
                 DB::table('mail_delivery_attempts')->where('id', $outbound['attempt'])->update([
                     'status' => 'unknown',
-                    'error_summary' => 'SMTP submission could not be confirmed. Do not resend without checking the provider.',
+                    'error_summary' => mb_substr('SMTP submission could not be confirmed: '.$detail, 0, 1000),
                     'updated_at' => now(),
                 ]);
             });
             return response()->json([
                 'id' => $id,
-                'message' => 'SMTP delivery could not be confirmed. This draft is preserved; check the provider before attempting a new message.',
+                'message' => 'SMTP delivery could not be confirmed ('.$detail.'). This draft is preserved; check the provider before attempting a new message.',
                 'delivery_status' => 'unknown',
-            ], 502)->header('Cache-Control', 'no-store');
+            ], 424)->header('Cache-Control', 'no-store');
         }
 
         DB::transaction(function () use ($id, $outbound): void {
@@ -339,6 +360,28 @@ class OutboundMailController
             }
         }
         if ($rows) DB::table('mail_recipients')->insert($rows);
+    }
+
+    /** SMTP reply code (400-599) from the provider, if it answered with one. */
+    private static function smtpReplyCode(Throwable $error): ?int
+    {
+        for ($e = $error; $e !== null; $e = $e->getPrevious()) {
+            $code = (int) $e->getCode();
+            if ($e instanceof \Symfony\Component\Mailer\Exception\TransportExceptionInterface
+                && $code >= 400 && $code <= 599) {
+                return $code;
+            }
+        }
+        return null;
+    }
+
+    /** Short, single-line error text with any credentials stripped. */
+    private static function errorDetail(Throwable $error): string
+    {
+        $text = preg_replace('/\s+/', ' ', $error->getMessage()) ?? '';
+        $text = preg_replace('/re_[A-Za-z0-9_]{8,}/', 're_***', $text) ?? '';
+        $text = trim($text) !== '' ? trim($text) : class_basename($error);
+        return mb_substr($text, 0, 300);
     }
 
     private function requireAdmin(): void
