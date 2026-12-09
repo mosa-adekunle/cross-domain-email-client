@@ -183,7 +183,7 @@ function DomainSettings({ domains, mailboxes, refresh, csrf, onExpired }) {
   );
 }
 
-function MessagesPanel({ folder, mailboxes, selectedMailbox, query, page, onPageChange, csrf, onExpired, onOpenMessage, onOpenDraft, onMutation }) {
+function MessagesPanel({ folder, reloadSignal = 0, mailboxes, selectedMailbox, query, page, onPageChange, csrf, onExpired, onOpenMessage, onOpenDraft, onMutation }) {
   const [messages, setMessages] = useState([]);
   const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0 });
   const [refreshKey, setRefreshKey] = useState(0);
@@ -237,16 +237,16 @@ function MessagesPanel({ folder, mailboxes, selectedMailbox, query, page, onPage
     loadMessages();
     let timer;
     const onVisibilityChange = () => { if (document.visibilityState === 'visible') loadMessages(true); };
-    if (folder === 'inbox') {
-      timer = window.setInterval(() => loadMessages(true), 60_000);
-      document.addEventListener('visibilitychange', onVisibilityChange);
-    }
+    // Quietly re-check every folder so new mail (and just-sent mail) shows
+    // up without a manual refresh. Hidden tabs skip the poll.
+    timer = window.setInterval(() => loadMessages(true), 10_000);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       active = false;
       if (timer) window.clearInterval(timer);
-      if (folder === 'inbox') document.removeEventListener('visibilitychange', onVisibilityChange);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [folder, selectedMailbox, query, page, refreshKey, onExpired]);
+  }, [folder, selectedMailbox, query, page, refreshKey, reloadSignal, onExpired]);
 
   const doAction = async (action, ids) => {
     if (busy || ids.length === 0) return;
@@ -365,6 +365,7 @@ export default function Workspace({ user, csrf, onLogout, signingOut, onExpired 
   const [unreadCount, setUnreadCount] = useState(0);
   const [totalUnreadCount, setTotalUnreadCount] = useState(0);
   const [unreadRefreshKey, setUnreadRefreshKey] = useState(0);
+  const [listReloadKey, setListReloadKey] = useState(0);
   const onMessageRead = useCallback(() => setUnreadRefreshKey((value) => value + 1), []);
   const onMessageMutation = useCallback(() => setUnreadRefreshKey((value) => value + 1), []);
   const [openedMessageId, setOpenedMessageId] = useState(() => readMailLocation(window.location.search).messageId);
@@ -422,7 +423,7 @@ export default function Workspace({ user, csrf, onLogout, signingOut, onExpired 
       }
     };
     checkUnread();
-    const timer = window.setInterval(checkUnread, 30_000);
+    const timer = window.setInterval(checkUnread, 10_000);
     const onVisible = () => { if (document.visibilityState === 'visible') checkUnread(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
@@ -581,11 +582,11 @@ export default function Workspace({ user, csrf, onLogout, signingOut, onExpired 
           <div className="workspace-heading"><div><h1>{folderInfo.title}</h1><p className="intro">{isSettings ? 'Manage the domains and addresses connected to your inbox.' : selectedMailbox ? `Viewing messages for ${mailboxes.find((item) => String(item.id) === String(selectedMailbox))?.address || 'selected mailbox'}` : 'Your mail, organized in one place.'}</p></div></div>
           {setupError && <div className="form-alert error" role="alert">{setupError}</div>}
           {sendNotice && <div className="form-alert success" role="status">{sendNotice}</div>}
-          {isSettings ? <DomainSettings domains={domains} mailboxes={mailboxes} refresh={refresh} csrf={csrf} onExpired={onExpired} /> : openedMessageId ? <MessageReader messageId={openedMessageId} csrf={csrf} onBack={closeMessage} onExpired={onExpired} onReply={openReply} onRead={onMessageRead} onLoaded={onMessageLoaded} onAction={async (action, id) => { const result = await api("/messages/actions", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": csrf }, body: JSON.stringify({ action, ids: [Number(id)] }) }); onMessageMutation(); closeMessage(); return result; }} /> : <MessagesPanel folder={folderInfo.folder} mailboxes={mailboxes} selectedMailbox={selectedMailbox} query={searchQuery} page={page} onPageChange={navigateToPage} csrf={csrf} onExpired={onExpired} onOpenMessage={openMessage} onOpenDraft={(id) => startCompose({ draftId: id })} onMutation={onMessageMutation} />}
+          {isSettings ? <DomainSettings domains={domains} mailboxes={mailboxes} refresh={refresh} csrf={csrf} onExpired={onExpired} /> : openedMessageId ? <MessageReader messageId={openedMessageId} csrf={csrf} onBack={closeMessage} onExpired={onExpired} onReply={openReply} onRead={onMessageRead} onLoaded={onMessageLoaded} onAction={async (action, id) => { const result = await api("/messages/actions", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": csrf }, body: JSON.stringify({ action, ids: [Number(id)] }) }); onMessageMutation(); closeMessage(); return result; }} /> : <MessagesPanel folder={folderInfo.folder} reloadSignal={listReloadKey} mailboxes={mailboxes} selectedMailbox={selectedMailbox} query={searchQuery} page={page} onPageChange={navigateToPage} csrf={csrf} onExpired={onExpired} onOpenMessage={openMessage} onOpenDraft={(id) => startCompose({ draftId: id })} onMutation={onMessageMutation} />}
           {isSettings && <details className="workspace-system"><summary>System health</summary><div className="status-grid"><div className="status-card"><div>Laravel API</div><strong>{apiStatus.status}</strong><span>Backend service</span></div><div className="status-card"><div>PostgreSQL</div><strong>{apiStatus.database}</strong><span>Private database</span></div><div className="status-card"><div>Mailboxes</div><strong>{mailboxes.length}</strong><span>Configured addresses</span></div></div><p className="notice">Incoming mail uses Cloudflare R2. Outgoing mail uses your configured SMTP provider.</p></details>}
         </main>
       </div>
-      {composer && <ComposeMail key={composer.draftId || 'new'} csrf={csrf} mailboxes={mailboxes} selectedMailbox={selectedMailbox} draftId={composer.draftId || null} initial={composer.initial} onClose={() => setComposer(null)} onExpired={onExpired} onSent={(receipt) => { setComposer(null); navigateToView('Sent', selectedMailbox); setSendNotice(receipt.message); }} />}
+      {composer && <ComposeMail key={composer.draftId || 'new'} csrf={csrf} mailboxes={mailboxes} selectedMailbox={selectedMailbox} draftId={composer.draftId || null} initial={composer.initial} onClose={() => setComposer(null)} onExpired={onExpired} onSent={(receipt) => { setComposer(null); navigateToView('Sent', selectedMailbox); setListReloadKey((value) => value + 1); setSendNotice(receipt.message); }} />}
     </div>
   );
 }

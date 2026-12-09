@@ -7,6 +7,13 @@ Schedule::command('site-health:check')
     ->cron((string) config('site_health.cron', '*/5 * * * *'))
     ->withoutOverlapping(15);
 
+// Pull new inbound mail quickly so the inbox updates without a manual refresh.
+if (config('mail.sync_in_scheduler', true)) {
+    Schedule::command('mail:sync-r2 --mode=incremental --limit=100')
+        ->everyFifteenSeconds()
+        ->withoutOverlapping(5);
+}
+
 // Morning email: health of every site + unique visitors in the last 24 hours.
 if ((string) config('site_health.digest_at', '08:00') !== '') {
     Schedule::command('site-health:digest')
