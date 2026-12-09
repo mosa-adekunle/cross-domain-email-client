@@ -164,6 +164,15 @@ export default function ComposeMail({ csrf, mailboxes, selectedMailbox, draftId,
     ? mailboxes.filter((box) => (status.senders || []).some((item) => item.id === box.id))
     : mailboxes;
 
+  // The mailbox being viewed may not be approved for sending (e.g. a domain
+  // not yet verified with the SMTP provider). Say so instead of silently
+  // switching From to another domain.
+  const viewedMailbox = !draftId && !initial?.mailbox_id && selectedMailbox
+    ? mailboxes.find((box) => String(box.id) === String(selectedMailbox))
+    : null;
+  const viewedCannotSend = Boolean(status?.configured && viewedMailbox
+    && !senderOptions.some((sender) => String(sender.id) === String(viewedMailbox.id)));
+
   useEffect(() => {
     if (senderOptions.length && !senderOptions.some((sender) => String(sender.id) === String(mailboxId))) {
       setMailboxId(String(senderOptions[0].id));
@@ -228,6 +237,9 @@ export default function ComposeMail({ csrf, mailboxes, selectedMailbox, draftId,
         <form className="compose-fields" onSubmit={(event) => { event.preventDefault(); action('send'); }}>
           {status && !status.configured && (
             <div className="compose-warning" role="status">Outgoing SMTP is not configured. Drafts can be saved, but sending is disabled until the server has working SMTP credentials.</div>
+          )}
+          {viewedCannotSend && (
+            <div className="compose-warning" role="status">{viewedMailbox.address} is not enabled for sending yet, so choose another From address. Its domain must be verified with the mail provider and the mailbox authorized on the server first.</div>
           )}
           <div className="compose-address-row">
             <label htmlFor="compose-from">From</label>
