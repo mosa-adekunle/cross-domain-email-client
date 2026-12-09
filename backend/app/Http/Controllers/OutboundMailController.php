@@ -77,12 +77,14 @@ class OutboundMailController
     {
         $this->requireAdmin();
         $data = $this->validatedDraft($request);
-        DB::transaction(function () use ($id, $data): void {
+        $blocked = DB::transaction(function () use ($id, $data): ?string {
             $existing = DB::table('mail_messages')->where('id', $id)->whereNull('deleted_at')
                 ->lockForUpdate()->first();
             if (! $existing || $existing->folder !== 'drafts' || $existing->direction !== 'draft'
                 || $existing->delivery_status !== 'draft') {
-                abort(409, 'This draft cannot be modified.');
+                // Tell the client why, so it can stop retrying a message that
+                // was already submitted (status sending, unknown or accepted).
+                return $existing ? (string) $existing->delivery_status : 'missing';
             }
             $mailbox = $this->mailbox($data['mailbox_id']);
             DB::table('mail_messages')->where('id', $id)->update([
@@ -93,7 +95,17 @@ class OutboundMailController
                 'delivery_status' => 'draft', 'updated_at' => now(),
             ]);
             $this->storeRecipients($id, $data);
+            return null;
         });
+        if ($blocked !== null) {
+            return response()->json([
+                'id' => $id,
+                'message' => $blocked === 'missing'
+                    ? 'This draft no longer exists.'
+                    : 'This message was already submitted for sending (status: '.$blocked.'), so it cannot be changed. Check Sent and the recipient inbox before sending again.',
+                'delivery_status' => $blocked,
+            ], 409)->header('Cache-Control', 'no-store');
+        }
         return response()->json(['id' => $id, 'message' => 'Draft saved.'])
             ->header('Cache-Control', 'no-store');
     }

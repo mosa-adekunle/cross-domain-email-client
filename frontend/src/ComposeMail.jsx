@@ -217,6 +217,15 @@ export default function ComposeMail({ csrf, mailboxes, selectedMailbox, draftId,
       if (err.delivery_status === 'unknown') {
         setLocked(true);
         setError(err.message + ' Do not send another copy until you check the SMTP provider.');
+      } else if (err.status === 409 && err.delivery_status) {
+        // Already submitted earlier: stop retrying the same draft.
+        setLocked(true);
+        setError(err.message);
+      } else if (kind === 'send' && (!err.status || [500, 502, 504].includes(err.status))) {
+        // A timeout or gateway error after Send may still have reached the
+        // provider. Lock rather than risk a duplicate on the next click.
+        setLocked(true);
+        setError('The send request did not finish cleanly (' + (err.status ? 'HTTP ' + err.status : 'network error') + '). The message may have been sent. Check Sent and the recipient inbox before trying again.');
       } else if (err.status === 419) {
         setError('Your session expired. Refresh the page before continuing.');
       } else {
