@@ -137,3 +137,13 @@ sudo docker compose exec -T api php artisan mail:authorize-outbound --domain=san
 ```
 
 No Cloudflare routing or EC2 infrastructure changes are required for these two already verified sending domains.
+
+## Separate Resend account for madenorth.dev (2026-12-09)
+
+madenorth.dev is verified in a different Resend account from receiptboss.ca, so it needs its own key. Keep `MAIL_PASSWORD` as the receiptboss.ca key and add, in the server `.env`:
+
+```dotenv
+OUTBOUND_DOMAIN_PASSWORDS=madenorth.dev=re_your_madenorth_key
+```
+
+Senders on a listed domain (or its subdomains) use that key; every other sender keeps `MAIL_PASSWORD`. Separate several with `;`. Recreate the `api` container after editing.

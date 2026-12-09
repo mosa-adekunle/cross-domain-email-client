@@ -94,4 +94,29 @@ final class OutboundMessageData
         if ($at === false) return false;
         return in_array(strtolower(substr($address, $at + 1)), config('outbound.allowed_domains', []), true);
     }
+
+    /**
+     * Name of the Laravel mailer to send as $address. Uses a per-domain SMTP
+     * password from outbound.domain_passwords when one matches the sender's
+     * domain (or a parent domain); otherwise the shared 'smtp' mailer.
+     */
+    public static function mailerFor(string $address): string
+    {
+        $at = strrpos($address, '@');
+        $domain = $at === false ? '' : strtolower(substr($address, $at + 1));
+        $passwords = config('outbound.domain_passwords', []);
+        for ($candidate = $domain; $candidate !== ''; ) {
+            if (isset($passwords[$candidate])) {
+                $name = 'smtp_'.str_replace(['.', '-'], '_', $candidate);
+                config(['mail.mailers.'.$name => array_merge(
+                    config('mail.mailers.smtp', []),
+                    ['password' => $passwords[$candidate]]
+                )]);
+                return $name;
+            }
+            $dot = strpos($candidate, '.');
+            $candidate = $dot === false ? '' : substr($candidate, $dot + 1);
+        }
+        return 'smtp';
+    }
 }

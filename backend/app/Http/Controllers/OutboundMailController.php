@@ -192,7 +192,7 @@ class OutboundMailController
                 ->to($outbound['to'])->subject((string) ($outbound['draft']->subject ?? ''));
             if ($outbound['cc']) $draftMail->cc($outbound['cc']);
             if ($outbound['bcc']) $draftMail->bcc($outbound['bcc']);
-            Mail::mailer('smtp')->send($draftMail);
+            Mail::mailer(OutboundMessageData::mailerFor($outbound['mailbox']->address))->send($draftMail);
         } catch (Throwable $error) {
             $smtpCode = self::smtpReplyCode($error);
             $detail = self::errorDetail($error);
