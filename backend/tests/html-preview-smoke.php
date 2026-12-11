@@ -37,6 +37,8 @@ verifyHtml(! str_contains($blocked, '<iframe'), 'nested iframe removed');
 verifyHtml(! str_contains($blocked, '@import'), 'remote CSS imports removed');
 verifyHtml(! str_contains($blocked, 'https://images.example/logo.png'), 'external image URL removed when blocked');
 verifyHtml(str_contains($blocked, 'data:image/png;base64,AAAA'), 'CID image rewritten locally');
+verifyHtml(str_contains($blocked, 'img:not([src]){display:none!important}'), 'invalid image sources do not show broken boxes');
+verifyHtml(str_contains($blocked, "i.tagName==='IMG'"), 'failed image loads are hidden');
 
 $allowed = ArchivedHtmlPreview::render($html, $inline, true);
 verifyHtml(str_contains($allowed, 'src="https://images.example/logo.png"'), 'remote image loads only on request');
@@ -58,5 +60,11 @@ verifyHtml(! str_contains($allowedLogos, 'javascript:'), 'unsafe logo source den
 $privateLogos = ArchivedHtmlPreview::render($logoSamples, [], false);
 verifyHtml(! str_contains($privateLogos, 'https://www.gstatic.com/example/adsense-logo.png'), 'external logos blocked when disabled');
 verifyHtml(! str_contains($privateLogos, 'https://www.gstatic.com/example/google-logo.png'), 'protocol-relative logos blocked when disabled');
+
+$located = ArchivedHtmlPreview::render(
+    '<html><body><img alt="Embedded logo" src="images%2Fbrand-logo.png"></body></html>',
+    ['images/brand-logo.png' => 'data:image/png;base64,BBBB']
+);
+verifyHtml(str_contains($located, 'src="data:image/png;base64,BBBB"'), 'Content-Location image rewritten locally');
 
 echo "Isolated HTML email preview smoke tests passed.\n";

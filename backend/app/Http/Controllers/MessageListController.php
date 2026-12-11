@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\EmailTextPreview;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -101,6 +102,7 @@ class MessageListController
             }
         }
         foreach ($messages->items() as $message) {
+            $message->preview_text = EmailTextPreview::safeStored((string) ($message->preview_text ?? ''));
             $recipients = array_values(array_filter(array_map('trim', explode(',', (string) ($message->to_recipients ?? '')))));
             $first = $recipients[0] ?? '';
             $message->to_contact_email = $first;

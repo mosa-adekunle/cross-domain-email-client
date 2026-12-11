@@ -9,15 +9,19 @@ use DOMNode;
 final class ArchivedHtmlPreview
 {
     // This is the only JavaScript permitted in the HTML preview.
-    // It reports the document's natural height; it does not inspect message
-    // contents, fetch resources, or change the top-level application.
+    // It reports the document's natural height and hides image elements that
+    // the browser cannot load. It does not fetch resources itself, read text,
+    // or change the top-level application.
     public static function resizeScript(): string
     {
         return "(function(){function report(){var b=document.body,d=document.documentElement;".
             "if(!b||!d)return;var h=Math.max(b.scrollHeight,b.offsetHeight,d.scrollHeight,d.offsetHeight);".
             "parent.postMessage({type:'madenorth-email-height',height:Math.ceil(h)},'*');}".
+            "function failed(e){var i=e.target;if(i&&i.tagName==='IMG'){i.style.display='none';i.removeAttribute('src');report();}}".
+            "function sweep(){for(var n=0;n<document.images.length;n++){var i=document.images[n];if(i.complete&&!i.naturalWidth)failed({target:i});}}".
+            "document.addEventListener('error',failed,true);".
             "if(window.ResizeObserver){new ResizeObserver(report).observe(document.body);}".
-            "window.addEventListener('load',report);report();})();";
+            "window.addEventListener('load',function(){sweep();report();});sweep();report();})();";
     }
 
     /**
@@ -48,7 +52,7 @@ final class ArchivedHtmlPreview
                 $style = $document->createElement('style');
                 $style->appendChild($document->createTextNode(
                     'html,body{margin:0}body{padding:0;overflow-wrap:anywhere;color:#202124;font:14px/1.5 Arial,Helvetica,sans-serif}'.
-                    'img{max-width:100%;height:auto}table{max-width:100%}a{color:#1967d2}'
+                    'img{max-width:100%;height:auto}img:not([src]){display:none!important}table{max-width:100%}a{color:#1967d2}'
                 ));
                 $head->insertBefore($style, $head->firstChild);
             }
@@ -80,9 +84,19 @@ final class ArchivedHtmlPreview
         $value = trim($value);
         if ($value === '' || preg_match('/[\x00-\x1F\x7F]/', $value)) return null;
 
+        $reference = self::imageReferenceKey($value);
+        if ($reference !== '' && isset($cidImages[$reference])) {
+            return $cidImages[$reference];
+        }
+        $path = parse_url($value, PHP_URL_PATH);
+        $basename = is_string($path) ? basename($path) : '';
+        $basenameKey = self::imageReferenceKey($basename);
+        if ($basenameKey !== '' && isset($cidImages[$basenameKey])) {
+            return $cidImages[$basenameKey];
+        }
+
         if (stripos($value, 'cid:') === 0) {
-            $id = strtolower(trim(rawurldecode(substr($value, 4)), " <>\t\r\n"));
-            return $cidImages[$id] ?? null;
+            return null;
         }
 
         if (preg_match('~^data:image/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$~iD', $value)) {
@@ -106,6 +120,14 @@ final class ArchivedHtmlPreview
         // Reject URL-embedded credentials to avoid misleading image hosts.
         if (parse_url($value, PHP_URL_USER) !== null) return null;
         return $value;
+    }
+
+    /** Normalize MIME Content-ID/Content-Location and matching HTML sources. */
+    public static function imageReferenceKey(string $value): string
+    {
+        $value = trim(rawurldecode($value), " <>\t\r\n");
+        if (stripos($value, 'cid:') === 0) $value = substr($value, 4);
+        return strtolower(trim($value, " <>\t\r\n"));
     }
 
     private static function clean(DOMElement $element, array $cidImages, bool $showExternalImages): void

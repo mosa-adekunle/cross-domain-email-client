@@ -30,6 +30,8 @@ jobs:
         run: php backend/tests/attachment-smoke.php
       - name: HTML email styling and sandbox sanitization smoke tests
         run: php backend/tests/html-preview-smoke.php
+      - name: Inbox preview text extraction smoke tests
+        run: php backend/tests/email-text-preview-smoke.php
       - name: Spam content heuristic smoke tests
         run: php backend/tests/spam-classifier-smoke.php
       - name: Outbound email validation smoke tests

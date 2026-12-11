@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\ArchivedMimeAttachments;
 use App\Support\ArchivedHtmlPreview;
+use App\Support\EmailTextPreview;
 use App\Support\OutboundMessageData;
 use App\Support\SenderIdentity;
 use Aws\S3\S3Client;
@@ -55,7 +56,7 @@ class MessageDetailController
                 $attachments = ArchivedMimeAttachments::listing($parsed);
                 $bodyHtml = (string) ($parsed->getHtmlContent() ?? '');
                 $body = (string) ($parsed->getTextContent() ?? '');
-                if (trim($body) === '') {
+                if (trim($body) === '' || EmailTextPreview::safeStored($body) === '') {
                     $body = $this->htmlToText((string) ($parsed->getHtmlContent() ?? ''));
                 }
                 $sender = SenderIdentity::fromMessage($parsed, (string) ($message->from_address ?? ''));
@@ -153,11 +154,21 @@ class MessageDetailController
                 $parsed = Message::from($this->readArchive($item), false);
                 $html = (string) ($parsed->getHtmlContent() ?? '');
                 $total = 0;
+                $embeddedImages = 0;
                 foreach (ArchivedMimeAttachments::parts($parsed) as $part) {
-                    $cid = strtolower(trim((string) ($part->getContentId() ?: $part->getHeaderValue('Content-ID') ?: ''), " <>\t\r\n"));
                     $mime = strtolower(trim((string) $part->getContentType()));
-                    if ($cid === '' || ! in_array($mime, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true)) continue;
-                    if (count($cidImages) >= 12 || $total >= 4 * 1024 * 1024) break;
+                    $mime = match ($mime) {
+                        'image/jpg', 'image/pjpeg' => 'image/jpeg',
+                        'image/x-png' => 'image/png',
+                        default => $mime,
+                    };
+                    $references = array_filter([
+                        (string) ($part->getContentId() ?: $part->getHeaderValue('Content-ID') ?: ''),
+                        (string) ($part->getHeaderValue('Content-Location') ?: ''),
+                        (string) ($part->getFilename() ?? ''),
+                    ], fn (string $value) => trim($value) !== '');
+                    if (! $references || ! in_array($mime, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true)) continue;
+                    if ($embeddedImages >= 12 || $total >= 4 * 1024 * 1024) break;
                     $reported = $part->getBinaryContentStream()?->getSize();
                     if ($reported !== null && $reported > 1024 * 1024) continue;
                     $bytes = ArchivedMimeAttachments::decodedBytes($part);
@@ -165,7 +176,17 @@ class MessageDetailController
                         ArchivedMimeAttachments::previewMime($mime, $bytes) !== $mime) continue;
                     $total += strlen($bytes);
                     if ($total > 4 * 1024 * 1024) break;
-                    $cidImages[$cid] = 'data:'.$mime.';base64,'.base64_encode($bytes);
+                    $embeddedImages++;
+                    $data = 'data:'.$mime.';base64,'.base64_encode($bytes);
+                    foreach ($references as $reference) {
+                        $key = ArchivedHtmlPreview::imageReferenceKey($reference);
+                        if ($key !== '') $cidImages[$key] ??= $data;
+                        $path = parse_url($reference, PHP_URL_PATH);
+                        $basename = is_string($path) ? basename($path) : '';
+                        if ($basename !== '' && $basename !== '.') {
+                            $cidImages[ArchivedHtmlPreview::imageReferenceKey($basename)] ??= $data;
+                        }
+                    }
                 }
             }
         } catch (Throwable $error) {
@@ -339,8 +360,6 @@ class MessageDetailController
     private function htmlToText(string $html): string
     {
         // Never execute email HTML in the browser or load remote resources.
-        $clean = preg_replace('~<(script|style|head|svg|iframe|object)\b[^>]*>.*?</\1\s*>~is', '', $html) ?? $html;
-        $lines = preg_replace('~<\s*br\b[^>]*>|</\s*(?:p|div|h[1-6]|li|tr)\s*>~i', "\n", $clean) ?? $clean;
-        return trim(html_entity_decode(strip_tags($lines), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        return EmailTextPreview::fromHtml($html);
     }
 }

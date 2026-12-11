@@ -2,14 +2,15 @@
 
 namespace App\Console\Commands;
 
+use App\Support\EmailTextPreview;
 use App\Support\SenderIdentity;
+use App\Support\SpamClassifier;
 use Aws\S3\S3Client;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 use ZBateson\MailMimeParser\Message;
-use App\Support\SpamClassifier;
 
 class SyncR2Mail extends Command
 {
@@ -284,8 +285,11 @@ class SyncR2Mail extends Command
         $fromAddress = $sender['email'];
         $fromName = $sender['name'];
         $plain = (string) ($parsed->getTextContent() ?? '');
-        if ($plain === '') $plain = strip_tags((string) ($parsed->getHtmlContent() ?? ''));
-        $preview = mb_substr(trim(preg_replace('/\s+/u', ' ', $plain) ?? ''), 0, 500);
+        $html = (string) ($parsed->getHtmlContent() ?? '');
+        $preview = EmailTextPreview::fromMessage($plain, $html);
+        if (trim($plain) === '' || EmailTextPreview::safeStored($plain) === '') {
+            $plain = EmailTextPreview::fromHtml($html);
+        }
         $classification = SpamClassifier::classify((string) ($sender['email'] ?? ''), $subject, $plain,
             (string) ($parsed->getHeaderValue('Authentication-Results') ?? ''));
         $folder = $classification['spam'] ? 'spam' : 'inbox';
