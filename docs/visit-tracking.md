@@ -60,7 +60,18 @@ and Ticket Neon `web/.env`). Without the key every Ticket Neon visitor would sha
 - Referrer is reduced to its host. Country comes from Cloudflare's `CF-IPCountry` header.
 - Do Not Track / Global Privacy Control are NOT honoured (owner decision 2026-12-07): every real visit counts.
   Say so in each site's privacy policy, and review policies before collecting anything beyond visit journeys.
-- Retention: `php artisan analytics:prune` deletes visits older than `ANALYTICS_RETENTION_DAYS` (default 395).
+- ReceiptBoss retention: the portal scheduler runs `analytics:prune --domain=receiptboss.ca --days=395`
+  daily at 03:15 UTC, deleting ReceiptBoss visits older than 395 days and their page views.
+  The deletion threshold is fixed, regardless of the shared manual retention setting; records at the
+  exact cutoff are retained until the next daily run. No other domain is pruned automatically.
+- Manual retention: `php artisan analytics:prune` still deletes visits from all domains older than
+  `ANALYTICS_RETENTION_DAYS` (default 395), and `--days=N` overrides that default.
+  Use `--domain=receiptboss.ca` to scope a manual run to that exact stored domain.
+  A dry run counts candidates without changing records: `php artisan analytics:prune --domain=receiptboss.ca --days=395 --dry-run`.
+  To check the schedule after deployment, use `php artisan schedule:list`; never run an unscoped
+  manual prune unless deletion across all domains is intended.
+- Regression test: run `php tests/analytics-retention-smoke.php` from `backend/` in a development
+  environment with Composer dependencies and PDO SQLite enabled. It creates an in-memory database only.
 - Mention this analytics in each site's privacy policy (what is collected, why, how long it is kept).
 
 ## Adding another site

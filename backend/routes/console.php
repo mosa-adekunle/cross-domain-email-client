@@ -21,3 +21,10 @@ if ((string) config('site_health.digest_at', '08:00') !== '') {
         ->timezone((string) config('site_health.timezone', 'America/Edmonton'))
         ->withoutOverlapping(30);
 }
+
+// ReceiptBoss's visit-retention policy is enforced independently of the shared
+// manual default. Never schedule an unscoped analytics deletion.
+Schedule::command('analytics:prune --domain=receiptboss.ca --days=395')
+    ->dailyAt('03:15')
+    ->timezone('UTC')
+    ->withoutOverlapping();
